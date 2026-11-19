@@ -1,11 +1,17 @@
 //! Vulkan 1.3 backend.
 
 mod adapter;
+mod buffer;
 mod convert;
 mod device;
+mod image;
 mod instance;
+mod sampler;
 
+pub(crate) use buffer::Buffer;
 pub(crate) use device::Device;
+pub(crate) use image::{Image, ImageView};
+pub(crate) use sampler::Sampler;
 
 use crate::{Error, Result};
 use ash::vk;
@@ -19,6 +25,9 @@ pub(crate) enum Cause {
     /// The Vulkan library could not be loaded.
     #[error("Vulkan loader")]
     Loading(#[from] ash::LoadingError),
+    /// The memory allocator failed.
+    #[error("allocator")]
+    Allocation(#[from] gpu_allocator::AllocationError),
 }
 
 impl Cause {
@@ -27,7 +36,7 @@ impl Cause {
     pub(crate) const fn is_unavailable(&self) -> bool {
         match self {
             Self::Loading(_) | Self::Result(vk::Result::ERROR_INCOMPATIBLE_DRIVER) => true,
-            Self::Result(_) => false,
+            Self::Result(_) | Self::Allocation(_) => false,
         }
     }
 }
