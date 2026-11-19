@@ -736,6 +736,7 @@ dependencies = [
  "dirk_shaders",
  "dirk_threads",
  "dirk_universe",
+ "dirk_utils",
  "dirk_world",
  "egui",
  "glam",
