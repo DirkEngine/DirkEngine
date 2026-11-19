@@ -12,6 +12,8 @@ documentation.workspace = true
 
 [dependencies]
 bitflags.workspace = true
+bytemuck.workspace = true
+dirk_utils.workspace = true
 parking_lot.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
@@ -20,9 +22,6 @@ tracing.workspace = true
 # through MoltenVK's portability subset.
 ash.workspace = true
 gpu-allocator.workspace = true
-
-[dev-dependencies]
-dirk_utils.workspace = true
 
 [lints]
 workspace = true

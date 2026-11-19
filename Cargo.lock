@@ -741,6 +741,7 @@ version = "0.1.0"
 dependencies = [
  "ash",
  "bitflags 2.13.2",
+ "bytemuck",
  "dirk_utils",
  "gpu-allocator",
  "parking_lot",
