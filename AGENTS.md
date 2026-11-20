@@ -23,9 +23,11 @@ is `apps/dirkengine` (its `src/lib.rs` holds `DefaultPlugins` and its
   renderables, model uploads).
 - `dirk_player`: players, their input and movement.
 - `dirk_rhi`: the render hardware interface: the device and what is
-  recorded on it, over one native graphics backend per target (Vulkan).
+  recorded on it, over one native graphics backend per target (Vulkan). Its
+  native tests' shaders are `crates/dirk_rhi/test-shaders` and its rust-gpu
+  crate `dirk_rhi_test_shaders_gpu`, built like the engine's.
 - `dirk_renderer`: the Vulkan renderer. It and `dirk_rhi` are the only crates
-  that use `ash` and `unsafe`.
+  that use `ash`; `docs/dev/rust-conventions.md` says which use `unsafe`.
 - `dirk_shaders`: `no_std` types shared by the engine and its shaders. The
   shaders are `dirk_shaders_gpu` in `crates/dirk_renderer/shaders`, compiled
   to SPIR-V by the renderer's build script with rust-gpu.
@@ -75,10 +77,10 @@ uses it too. Before anything destructive, ask what else it touches.
 - Never delete `~/.cache/rust-gpu` (`~/Library/Caches/rust-gpu` on macOS) or
   the nightly toolchains rustup lists. The renderer's build script installs a
   pinned nightly and compiles rust-gpu's codegen backend into that cache once
-  per rust-gpu version, which takes minutes; every worktree shares them. Two
-  shader builds at once can race on the target spec under
-  `target/spirv-builder`, failing with "error loading target specification:
-  EOF while parsing": rerun before calling it a failure.
+  per rust-gpu version, which takes minutes; every worktree shares them.
+  Shader builds into one target directory take turns on a lock file under
+  `target/spirv-builder`, so two cargo commands in one worktree wait there
+  for each other instead of racing on rust-gpu's target spec.
 - Run the engine from the worktree's root (`just run` or `cargo run`, not from
   `apps/dirkengine`). It finds `assets/` and writes logs to `saved/logs`
   relative to the current directory, so running it from another checkout reads

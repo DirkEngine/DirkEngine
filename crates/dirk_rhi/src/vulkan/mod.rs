@@ -7,13 +7,16 @@ mod convert;
 mod device;
 mod image;
 mod instance;
+mod pass;
+mod pipeline;
 mod queue;
 mod sampler;
 
-pub(crate) use buffer::Buffer;
+pub(crate) use buffer::{Buffer, BufferId};
 pub(crate) use command::{CommandBuffer, CommandPool};
 pub(crate) use device::Device;
 pub(crate) use image::{Image, ImageId, ImageView};
+pub(crate) use pipeline::{GraphicsPipeline, PipelineId, ShaderModule};
 pub(crate) use sampler::Sampler;
 
 use crate::{Error, Result};
@@ -31,6 +34,9 @@ pub(crate) enum Cause {
     /// The memory allocator failed.
     #[error("allocator")]
     Allocation(#[from] gpu_allocator::AllocationError),
+    /// SPIR-V could not be read.
+    #[error("SPIR-V")]
+    Spirv(#[from] std::io::Error),
 }
 
 impl Cause {
@@ -39,7 +45,7 @@ impl Cause {
     pub(crate) const fn is_unavailable(&self) -> bool {
         match self {
             Self::Loading(_) | Self::Result(vk::Result::ERROR_INCOMPATIBLE_DRIVER) => true,
-            Self::Result(_) | Self::Allocation(_) => false,
+            Self::Result(_) | Self::Allocation(_) | Self::Spirv(_) => false,
         }
     }
 }
@@ -71,4 +77,4 @@ macro_rules! device_children {
     )+};
 }
 
-device_children!(Buffer, Image);
+device_children!(Buffer, Image, ShaderModule, GraphicsPipeline);
