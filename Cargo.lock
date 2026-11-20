@@ -611,6 +611,7 @@ dependencies = [
  "anyhow",
  "cargo-gpu-install",
  "cargo_metadata",
+ "dirk_shaders",
  "quote",
  "rspirv",
  "syn 2.0.118",
@@ -749,6 +750,7 @@ dependencies = [
  "bitflags 2.13.2",
  "bytemuck",
  "dirk_rhi_test_shaders",
+ "dirk_shaders",
  "dirk_utils",
  "gpu-allocator",
  "parking_lot",
@@ -771,6 +773,7 @@ name = "dirk_rhi_test_shaders_gpu"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "dirk_shaders",
  "glam",
  "spirv-std",
 ]
@@ -779,7 +782,10 @@ dependencies = [
 name = "dirk_shaders"
 version = "0.1.0"
 dependencies = [
+ "bytemuck",
+ "dirk_proc",
  "glam",
+ "spirv-std",
 ]
 
 [[package]]
