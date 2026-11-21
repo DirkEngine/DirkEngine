@@ -51,8 +51,10 @@ pub enum Error {
 }
 
 /// The native graphics API's error behind [`Error::Native`]. It displays the
-/// library that reported it, such as `Vulkan`, and its source is the error as
-/// the backend reports it, such as a `vk::Result`, for callers to downcast.
+/// library that reported it, such as `Vulkan`, and its source, where the
+/// backend reports one, is the error as the backend reports it, such as a
+/// `vk::Result` on Vulkan or a `Retained<NSError>` (objc2) on Metal, for
+/// callers to downcast.
 #[derive(Debug, thiserror::Error)]
 #[error(transparent)]
 pub struct NativeError(native::Cause);
