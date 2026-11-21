@@ -163,7 +163,7 @@ pub fn install(shader_crate: &Path) -> anyhow::Result<InstalledBackend> {
 /// rust-gpu writes the target spec every shader build into that target
 /// directory shares. A build holds it until it has read its modules; builds
 /// into other target directories never wait. Unlocked when dropped.
-pub struct BuildLock {
+struct BuildLock {
     /// The locked `build.lock` file.
     _lock: File,
 }
@@ -177,7 +177,7 @@ impl BuildLock {
     ///
     /// Returns an error if `builder` has no shader crate, or its target
     /// directory cannot be found, created or locked.
-    pub fn new(builder: &mut SpirvBuilder) -> anyhow::Result<Self> {
+    fn new(builder: &mut SpirvBuilder) -> anyhow::Result<Self> {
         let shader_crate = builder
             .path_to_crate
             .as_deref()
