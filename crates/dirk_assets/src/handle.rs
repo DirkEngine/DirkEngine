@@ -61,17 +61,7 @@ impl<T: Asset> AssetRef<T> {
     ) -> Self {
         Self {
             asset_handle,
-            #[expect(
-                clippy::expect_used,
-                reason = "A u64 incremented once per load never runs out."
-            )]
-            generation: AssetGeneration(
-                NEXT_GENERATION
-                    .try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
-                        value.checked_add(1)
-                    })
-                    .expect("asset generation counter exhausted"),
-            ),
+            generation: AssetGeneration(NEXT_GENERATION.fetch_add(1, Ordering::Relaxed)),
             data: Some(data),
             unload_dispatcher,
         }
