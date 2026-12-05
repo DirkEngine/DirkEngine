@@ -1,3 +1,13 @@
-# proc
+# `dirk_proc`
 
-This crate exports all the proc-macros used in the engine.
+The engine's procedural macros. Use them through the crates that re-export
+them, which also define the traits they implement:
+
+- `#[derive(Event)]`, from `dirk_events`, implements `Event` and its
+  `#[event("…")]` log string.
+- `#[derive(Component)]`, from `dirk_universe::components`, marks a type as
+  an ECS component.
+- `#[derive(System)]`, from `dirk_universe::systems`, names a system after
+  its type, or after its `#[system(name = "…")]` attribute.
+- `#[system_trait]` turns a trait into a kind of system, with a storage type
+  that holds and iterates its systems.

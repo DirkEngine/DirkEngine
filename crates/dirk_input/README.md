@@ -1,3 +1,17 @@
-# Dirk Input
+# `dirk_input`
 
-Engine-level input types and binding state.
+The engine's input, independent of any window or platform library. It
+describes what the player pressed or moved, and maps it to actions.
+
+- `InputEvent` is one key, pointer, scroll, modifier or focus change. Pointer
+  positions and deltas are normalized to the input region, so they don't
+  depend on its size in pixels. `dirk_platform` produces these events from
+  each window, and the renderer from the editor's viewports.
+- `InputAction` is a named action, active while any of its `InputBinding`s
+  (keys or pointer buttons) is held. `InputAxis` reads two actions as a value
+  from -1 to 1.
+- `InputState` tracks what is held, from the events you pass to
+  `InputState::handle_event`.
+- `InputMap` is the player's movement bindings, which `dirk_player` reads.
+
+The `egui` feature adds conversions between these types and egui's.

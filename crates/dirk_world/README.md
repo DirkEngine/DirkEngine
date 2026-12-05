@@ -1,7 +1,16 @@
-# world
+# `dirk_world`
 
-This crate provides common world components and ECS systems used by the engine.
+The components and ECS systems that fill a world: where each entity is and
+what it looks like. It is not the ECS's `World`, which lives in
+`dirk_universe`.
 
-Register `WorldPlugin` with an `EngineBuilder` to install the world ECS
-systems. The plugin depends on `AssetsPlugin` and uses the published
-`AssetRegistry` resource to wire model upload systems into the engine universe.
+- `components::Transform` places an entity: its location, rotation and
+  scale.
+- `components::Renderable` draws an entity with a model asset, named by its
+  `.dirkasset` handle.
+
+Register `WorldPlugin` with an `EngineBuilder` to install the world's ECS
+systems. It registers `AssetsPlugin` too. When a `Renderable` is added to an
+entity or changed, its system loads the model through the `AssetRegistry`
+resource, and the renderer uploads it. The model stays loaded while a
+`Renderable` holds it, and unloads once the last one is removed.
