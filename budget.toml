@@ -2,7 +2,7 @@
 # every new one raises it, which the owner reviews. `just standard` fails
 # until a count equals its budget.
 [expect]
-dirk_assets = 3
+dirk_assets = 2
 dirk_build = 1
 dirk_engine = 3
 dirk_events = 4
