@@ -3,11 +3,6 @@ use quote::quote;
 use syn::{Attribute, DataEnum, DataStruct, DeriveInput, Fields, Ident, LitStr};
 
 pub fn derive_event_enum(input: &DeriveInput, data: &DataEnum) -> syn::Result<TokenStream> {
-    let name = &input.ident;
-    // Split generics into the three parts needed for an impl block:
-    // <T: Any>  |  <T>  |  where T: Any
-    let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
-
     let content = if data.variants.is_empty() {
         // Nothing to match on; fall back to the Debug representation.
         quote! { format!("{self:?}") }
@@ -31,19 +26,10 @@ pub fn derive_event_enum(input: &DeriveInput, data: &DataEnum) -> syn::Result<To
         quote! { match self { #(#arms)* } }
     };
 
-    Ok(quote! {
-        impl #impl_generics Event for #name #ty_generics #where_clause {
-            fn debug(&self) -> String {
-                #content
-            }
-        }
-    })
+    Ok(event_impl(input, &content))
 }
 
 pub fn derive_event_struct(input: &DeriveInput, data: &DataStruct) -> syn::Result<TokenStream> {
-    let name = &input.ident;
-    let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
-
     let fmt = get_message_format_from_attrs(&input.attrs)?;
     let (pattern, format_expr) = create_field_bindings(&data.fields, &fmt)?;
 
@@ -59,13 +45,24 @@ pub fn derive_event_struct(input: &DeriveInput, data: &DataStruct) -> syn::Resul
         }
     };
 
-    Ok(quote! {
+    Ok(event_impl(input, &content))
+}
+
+/// Returns the `impl Event` block for `input`, keeping its generics, whose
+/// `debug` method runs `debug_body`.
+fn event_impl(input: &DeriveInput, debug_body: &TokenStream) -> TokenStream {
+    let name = &input.ident;
+    // Split generics into the three parts needed for an impl block:
+    // <T: Any>  |  <T>  |  where T: Any
+    let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
+
+    quote! {
         impl #impl_generics Event for #name #ty_generics #where_clause {
             fn debug(&self) -> String {
-                #content
+                #debug_body
             }
         }
-    })
+    }
 }
 
 /// This will create the field destructuring pattern & the expression for the
@@ -75,16 +72,13 @@ fn create_field_bindings(
     fields: &Fields,
     message_format: &LitStr,
 ) -> syn::Result<(TokenStream, TokenStream)> {
-    match fields {
+    let (pattern, fmt) = match fields {
         // struct Foo { x: T, y: T }  →  let Self { x, y, .. } = self;
         Fields::Named(named) => {
             let fmt = rewrite_placeholders(message_format, None)?;
             let idents: Vec<_> = named.named.iter().map(|f| &f.ident).collect();
             // `..` lets the pattern survive the addition of new fields.
-            let pattern = quote! { { #(#idents,)* .. } };
-            let format_expr = quote! { format!(#fmt) };
-
-            Ok((pattern, format_expr))
+            (quote! { { #(#idents,)* .. } }, fmt)
         }
         // struct Foo(T, T)  →  let Self(_0, _1) = self;
         Fields::Unnamed(unnamed) => {
@@ -94,17 +88,13 @@ fn create_field_bindings(
                 .collect();
             // No `..`: we enumerate every field, so the pattern is already
             // exhaustive. Adding `..` would cause an "unnecessary `..`" lint.
-            let pattern = quote! { ( #(#idents,)* ) };
-            let format_expr = quote! { format!(#fmt) };
-
-            Ok((pattern, format_expr))
+            (quote! { ( #(#idents,)* ) }, fmt)
         }
         // struct Foo;  →  nothing to destructure.
-        Fields::Unit => {
-            let fmt = rewrite_placeholders(message_format, None)?;
-            Ok((quote! {}, quote! { format!(#fmt) }))
-        }
-    }
+        Fields::Unit => (quote! {}, rewrite_placeholders(message_format, None)?),
+    };
+
+    Ok((pattern, quote! { format!(#fmt) }))
 }
 
 /// Extracts the format string from the first `#[event("…")]` attribute found.
