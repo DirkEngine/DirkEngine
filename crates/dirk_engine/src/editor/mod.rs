@@ -2,11 +2,7 @@
 
 use std::{
     collections::HashMap,
-    sync::{
-        Arc,
-        atomic::{AtomicU64, Ordering},
-        mpsc,
-    },
+    sync::{Arc, mpsc},
 };
 
 use anyhow::Context as _;
@@ -325,8 +321,6 @@ impl EditorStyle {
 #[derive(Clone)]
 pub struct EditorServices {
     state: Arc<Mutex<EditorServicesState>>,
-    next_window_id: Arc<AtomicU64>,
-    next_menu_id: Arc<AtomicU64>,
 }
 
 impl EditorServices {
@@ -335,8 +329,6 @@ impl EditorServices {
     pub fn new() -> Self {
         Self {
             state: Arc::new(Mutex::new(EditorServicesState::new())),
-            next_window_id: Arc::new(AtomicU64::new(0)),
-            next_menu_id: Arc::new(AtomicU64::new(0)),
         }
     }
 
@@ -347,8 +339,9 @@ impl EditorServices {
     {
         let descriptor = window.descriptor();
         let default_open = descriptor.default_open;
-        let id = EditorWindowId(self.next_window_id.fetch_add(1, Ordering::Relaxed));
         let mut state = self.state.lock();
+        let id = EditorWindowId(state.next_window_id);
+        state.next_window_id += 1;
         state.windows.push(RegisteredWindow {
             id,
             descriptor,
@@ -401,8 +394,10 @@ impl EditorServices {
         M: EditorMenu,
     {
         let descriptor = menu.descriptor();
-        let id = EditorMenuId(self.next_menu_id.fetch_add(1, Ordering::Relaxed));
-        self.state.lock().menus.push(RegisteredMenu {
+        let mut state = self.state.lock();
+        let id = EditorMenuId(state.next_menu_id);
+        state.next_menu_id += 1;
+        state.menus.push(RegisteredMenu {
             id,
             title: descriptor.title,
             menu: Arc::new(Mutex::new(Box::new(menu))),
@@ -679,10 +674,12 @@ impl Default for EditorServices {
 
 struct EditorServicesState {
     windows: Vec<RegisteredWindow>,
+    next_window_id: u64,
     window_states: HashMap<EditorWindowId, WindowState>,
     dock_state: DockState<EditorWindowId>,
     dock_layout_bootstrapped: bool,
     menus: Vec<RegisteredMenu>,
+    next_menu_id: u64,
     styles: Vec<EditorStyle>,
 }
 
@@ -690,10 +687,12 @@ impl EditorServicesState {
     fn new() -> Self {
         Self {
             windows: Vec::new(),
+            next_window_id: 0,
             window_states: HashMap::new(),
             dock_state: DockState::new(Vec::new()),
             dock_layout_bootstrapped: false,
             menus: Vec::new(),
+            next_menu_id: 0,
             styles: Vec::new(),
         }
     }
