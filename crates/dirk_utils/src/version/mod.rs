@@ -7,6 +7,17 @@ use thiserror::Error;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Version(u32);
 
+/// One past the largest major version.
+const MAJOR_LIMIT: u32 = 1 << 10;
+/// One past the largest minor version.
+const MINOR_LIMIT: u32 = 1 << 10;
+/// One past the largest patch version.
+const PATCH_LIMIT: u32 = 1 << 12;
+/// Where the minor field starts, above the patch field.
+const MINOR_SHIFT: u32 = PATCH_LIMIT.trailing_zeros();
+/// Where the major field starts, above the minor field.
+const MAJOR_SHIFT: u32 = MINOR_SHIFT + MINOR_LIMIT.trailing_zeros();
+
 impl Default for Version {
     fn default() -> Self {
         Self::ZERO
@@ -28,39 +39,39 @@ impl Version {
     #[must_use]
     pub fn new(major: u32, minor: u32, patch: u32) -> Self {
         assert!(
-            major < (1 << 10),
+            major < MAJOR_LIMIT,
             "major version must fit in 10 bits (0–1023)"
         );
         assert!(
-            minor < (1 << 10),
+            minor < MINOR_LIMIT,
             "minor version must fit in 10 bits (0–1023)"
         );
         assert!(
-            patch < (1 << 12),
+            patch < PATCH_LIMIT,
             "patch version must fit in 12 bits (0–4095)"
         );
-        Self(((major) << 22) | ((minor) << 12) | (patch))
+        Self((major << MAJOR_SHIFT) | (minor << MINOR_SHIFT) | patch)
     }
     /// Creates a version, or returns `None` if a component does not fit the
     /// storage limits documented on [`Version::new`].
     fn checked_new(major: u32, minor: u32, patch: u32) -> Option<Self> {
-        (major < (1 << 10) && minor < (1 << 10) && patch < (1 << 12))
+        (major < MAJOR_LIMIT && minor < MINOR_LIMIT && patch < PATCH_LIMIT)
             .then(|| Self::new(major, minor, patch))
     }
     /// Returns the major number of the [`Version`]
     #[must_use]
     pub fn major(&self) -> u32 {
-        self.0 >> 22
+        self.0 >> MAJOR_SHIFT
     }
     /// Returns the minor number of the [`Version`]
     #[must_use]
     pub fn minor(&self) -> u32 {
-        (self.0 >> 12) & 0x3ff
+        (self.0 >> MINOR_SHIFT) & (MINOR_LIMIT - 1)
     }
     /// Returns the patch number of the [`Version`]
     #[must_use]
     pub fn patch(&self) -> u32 {
-        self.0 & 0xfff
+        self.0 & (PATCH_LIMIT - 1)
     }
     /// Increments major, resets minor and patch to 0.
     ///
@@ -152,21 +163,13 @@ impl FromStr for Version {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let err = || ParseVersionError(s.to_string());
         let mut parts = s.trim_start_matches('v').splitn(3, '.');
-        let major = parts
-            .next()
-            .ok_or_else(err)?
-            .parse::<u32>()
-            .map_err(|_| err())?;
-        let minor = parts
-            .next()
-            .ok_or_else(err)?
-            .parse::<u32>()
-            .map_err(|_| err())?;
-        let patch = parts
-            .next()
-            .ok_or_else(err)?
-            .parse::<u32>()
-            .map_err(|_| err())?;
+        let mut next = || {
+            parts
+                .next()
+                .and_then(|part| part.parse::<u32>().ok())
+                .ok_or_else(err)
+        };
+        let (major, minor, patch) = (next()?, next()?, next()?);
         Self::checked_new(major, minor, patch).ok_or_else(err)
     }
 }
