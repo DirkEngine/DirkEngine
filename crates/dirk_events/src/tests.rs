@@ -105,12 +105,14 @@ struct NamedStructPrecision {
     y: f64,
 }
 
+/// Named fields whose fill characters look like format braces.
 #[derive(Clone, Event)]
 #[event("{x:}>5}|{x:{<5}|{x:🦀^5}")]
 struct NamedStructFill {
     x: u32,
 }
 
+/// Named fields captured as width and precision under Unicode names.
 #[derive(Clone, Event)]
 #[event("{x:>é2$.é3$}")]
 struct NamedStructUnicodeCaptures {
@@ -149,6 +151,7 @@ struct UnnamedStructStatic(u8, u8);
 #[event("literal {{0}}, debug={0:?}, rounded={1:.2}")]
 struct UnnamedStructFormatting(u32, f32);
 
+/// Unnamed fields whose fill characters look like format braces.
 #[derive(Clone, Event)]
 #[event("{0:}>5}|{0:{<5}|{0:🦀^5}")]
 struct UnnamedStructFill(u32);
@@ -464,6 +467,8 @@ mod event_manager {
         let mgr = EventManager::new(workers);
         let dispatcher = mgr.register::<CounterEvent>();
 
+        dispatcher.dispatch(CounterEvent(0));
+        drop(mgr.subscribe::<CounterEvent>());
         dispatcher.dispatch(CounterEvent(0));
         let mut consumer = mgr.subscribe::<CounterEvent>();
         dispatcher.dispatch(CounterEvent(1));
