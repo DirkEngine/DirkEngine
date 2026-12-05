@@ -23,7 +23,7 @@ fn tuple_error(format: &str, fields: usize) -> String {
 }
 
 #[test]
-fn rewrite_accepts_supported_placeholders() -> syn::Result<()> {
+fn rewrite_accepts_supported_placeholders() {
     for (format, tuple_fields, rewritten) in [
         ("{0} and {1}", Some(2), "{_0} and {_1}"),
         ("no placeholders", Some(1), "no placeholders"),
@@ -38,10 +38,10 @@ fn rewrite_accepts_supported_placeholders() -> syn::Result<()> {
         ("ü {0:>8} ✓", Some(1), "ü {_0:>8} ✓"),
         ("{x:>width$.prec2$}", None, "{x:>width$.prec2$}"),
     ] {
-        let result = rewrite_placeholders(&lit(format), tuple_fields)?;
+        let result = rewrite_placeholders(&lit(format), tuple_fields)
+            .unwrap_or_else(|err| panic!("`{format}` should be accepted: {err}"));
         assert_eq!(result.value(), rewritten, "{format}");
     }
-    Ok(())
 }
 
 #[test]
