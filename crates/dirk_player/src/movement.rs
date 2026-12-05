@@ -5,6 +5,7 @@ use dirk_universe::{
     query::Query,
     systems::{System, TickingSystem},
 };
+use dirk_world::components::Transform;
 
 use crate::{PlayerId, PlayerInputState};
 
@@ -51,15 +52,11 @@ impl TickingSystem for PlayerMovementSystem {
                 continue;
             }
 
-            let Some(transform) = universe.component::<dirk_world::components::Transform>(entity)
-            else {
+            let Some(mut transform) = universe.component::<Transform>(entity).cloned() else {
                 continue;
             };
 
-            let mut transform = transform.clone();
-            if input.look != glam::DVec2::ZERO {
-                transform.rotate_by_pointer_delta(input.look, self.look_sensitivity);
-            }
+            transform.rotate_by_pointer_delta(input.look, self.look_sensitivity);
 
             if input.movement != glam::Vec3::ZERO {
                 let movement = transform.movement_direction(input.movement);
@@ -80,6 +77,6 @@ impl TickingSystem for PlayerMovementSystem {
     fn query(&self) -> Query {
         Query::empty()
             .with_component::<PlayerId>()
-            .with_component::<dirk_world::components::Transform>()
+            .with_component::<Transform>()
     }
 }
