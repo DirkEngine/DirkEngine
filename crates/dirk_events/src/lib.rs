@@ -123,18 +123,10 @@ struct TopicState<T: Event> {
 }
 
 /// The sending half of one [`Consumer`]'s channel.
+#[derive(Clone)]
 struct Subscriber<T: Event> {
     id: u64,
     sender: UnboundedSender<T>,
-}
-
-impl<T: Event> Clone for Subscriber<T> {
-    fn clone(&self) -> Self {
-        Self {
-            id: self.id,
-            sender: self.sender.clone(),
-        }
-    }
 }
 
 /// An event paired with the subscribers that existed when it was dispatched.
@@ -378,21 +370,13 @@ impl<T: Event> Consumer<T> {
     ///
     /// [`consume_all`]: Consumer::consume_all
     pub fn try_consume(&mut self) -> Option<T> {
-        let res = self.receiver.try_recv().ok();
-        if let Some(event) = res.as_ref() {
-            trace!("consuming {}", event.debug());
-        }
-        res
+        self.receiver.try_recv().ok().inspect(Self::trace)
     }
 
     /// Waits for the next event, or returns `None` once the [`EventManager`]
     /// has shut down and all queued events have been delivered.
     pub async fn consume(&mut self) -> Option<T> {
-        let res = self.receiver.recv().await;
-        if let Some(event) = res.as_ref() {
-            trace!("consuming {}", event.debug());
-        }
-        res
+        self.receiver.recv().await.inspect(Self::trace)
     }
 
     /// Blocks the current thread until the next event arrives, or returns
@@ -404,11 +388,7 @@ impl<T: Event> Consumer<T> {
     /// Panics if called within an asynchronous execution context; use
     /// [`consume`](Consumer::consume) there instead.
     pub fn consume_blocking(&mut self) -> Option<T> {
-        let res = self.receiver.blocking_recv();
-        if let Some(event) = res.as_ref() {
-            trace!("consuming {}", event.debug());
-        }
-        res
+        self.receiver.blocking_recv().inspect(Self::trace)
     }
 
     /// Returns a lazy iterator that **drains all currently pending events**.
@@ -419,6 +399,11 @@ impl<T: Event> Consumer<T> {
     /// [`try_consume`]: Consumer::try_consume
     pub fn consume_all(&mut self) -> impl Iterator<Item = T> {
         std::iter::from_fn(|| self.try_consume())
+    }
+
+    /// Traces `event` as consumed.
+    fn trace(event: &T) {
+        trace!("consuming {}", event.debug());
     }
 }
 
