@@ -20,8 +20,19 @@ struct PlayerScored {
 
 `#[derive(Event)]` makes the type an event. The optional `#[event("…")]`
 string is what the logs print for it; without one they print its `Debug`
-output. The `dirk_events` README shows the string's forms for tuple structs
-and enums.
+output. The string takes the same format specs as `format!`, such as
+`{x:.1}`, and a unit struct gives a static message:
+
+```rust
+use dirk_events::Event;
+
+#[derive(Debug, Clone, Event)]
+#[event("shutdown requested")]
+struct ShutdownRequested;
+```
+
+The `dirk_events` README shows the string's forms for tuple structs and
+enums.
 
 ## Send events from a subsystem
 

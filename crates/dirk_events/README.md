@@ -119,6 +119,30 @@ struct EntityMoved { x: f32, y: f32 }
 assert_eq!(EntityMoved { x: 1.0, y: 2.5 }.debug(), "moved to (1, 2.5)");
 ```
 
+A placeholder takes the same format specs as `format!`, such as a precision:
+
+```rust
+use dirk_events::Event;
+
+#[derive(Debug, Clone, Event)]
+#[event("moved to ({x:.1}, {y:.1})")]
+struct EntityMoved { x: f32, y: f32 }
+
+assert_eq!(EntityMoved { x: 1.0, y: 2.54 }.debug(), "moved to (1.0, 2.5)");
+```
+
+### Unit struct — a static message
+
+```rust
+use dirk_events::Event;
+
+#[derive(Debug, Clone, Event)]
+#[event("shutdown requested")]
+struct ShutdownRequested;
+
+assert_eq!(ShutdownRequested.debug(), "shutdown requested");
+```
+
 ### Tuple struct — reference fields by zero-based index
 
 ```rust
