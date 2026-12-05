@@ -1012,7 +1012,7 @@ impl EditorRuntime {
         Ok(())
     }
 
-    pub(crate) fn tick(&mut self, delta_time: f64, engine: &EngineHandle) -> crate::Result<()> {
+    pub(crate) fn tick(&mut self, delta_time: f64, engine: &EngineHandle) -> Result<()> {
         for subsystem in &mut self.subsystems {
             let name = subsystem.name();
             subsystem
@@ -1022,7 +1022,7 @@ impl EditorRuntime {
         Ok(())
     }
 
-    pub(crate) fn shutdown(&mut self, engine: &EngineHandle) -> crate::Result<()> {
+    pub(crate) fn shutdown(&mut self, engine: &EngineHandle) -> Result<()> {
         let mut first_error = None;
         while let Some(mut subsystem) = self.subsystems.pop() {
             let name = subsystem.name();
@@ -1094,7 +1094,5 @@ where
 }
 
 pub(crate) type EditorSubsystemFactory = Box<
-    dyn FnOnce(&mut EditorBuildContext<'_>) -> crate::Result<Box<dyn EditorSubsystem>>
-        + Send
-        + 'static,
+    dyn FnOnce(&mut EditorBuildContext<'_>) -> Result<Box<dyn EditorSubsystem>> + Send + 'static,
 >;
