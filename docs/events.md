@@ -20,8 +20,8 @@ struct PlayerScored {
 
 `#[derive(Event)]` makes the type an event. The optional `#[event("…")]`
 string is what the logs print for it; without one they print its `Debug`
-output. The string takes the same format specs as `format!`, such as
-`{x:.1}`, and a unit struct gives a static message:
+output. The string takes `format!`'s format specs, such as `{x:.1}`, except
+`.*` and `N$` widths and precisions, and a unit struct gives a static message:
 
 ```rust
 use dirk_events::Event;
