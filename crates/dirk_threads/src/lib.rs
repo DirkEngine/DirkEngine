@@ -54,13 +54,13 @@ impl WorkerPool {
     ///
     /// Panics if the runtime cannot be built.
     #[must_use]
-    #[expect(
-        clippy::expect_used,
-        reason = "Building a runtime only fails when the OS can't spawn threads, which the engine can't run without."
-    )]
     pub fn new(name: &str) -> Self {
+        #[expect(
+            clippy::expect_used,
+            reason = "Building a runtime only fails when the OS can't spawn threads, which the engine can't run without."
+        )]
         let runtime = Builder::new_multi_thread()
-            .worker_threads(default_worker_count().get())
+            .worker_threads(thread::available_parallelism().map_or(1, NonZeroUsize::get))
             .thread_name(name)
             .enable_all()
             .build()
@@ -114,12 +114,6 @@ impl Drop for Inner {
             info!("worker pool {} shut down", self.name);
         }
     }
-}
-
-fn default_worker_count() -> NonZeroUsize {
-    thread::available_parallelism()
-        .unwrap_or(NonZeroUsize::MIN)
-        .max(NonZeroUsize::MIN)
 }
 
 #[cfg(test)]
