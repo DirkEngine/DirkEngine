@@ -827,20 +827,22 @@ impl EditorServicesState {
     }
 
     fn insert_window_tab(&mut self, id: EditorWindowId) {
-        if self.dock_contains_window(id) || !self.window_exists(id) {
+        if self.dock_contains_window(id) {
             return;
         }
+        let Some(category) = self
+            .window_descriptor(id)
+            .map(|descriptor| descriptor.category.clone())
+        else {
+            return;
+        };
 
         if !self.main_surface_has_tabs() {
             self.dock_state.push_to_first_leaf(id);
             return;
         }
 
-        if let Some(descriptor) = self.window_descriptor(id) {
-            self.insert_near_category(id, &descriptor.category.clone());
-        } else {
-            self.dock_state.push_to_focused_leaf(id);
-        }
+        self.insert_near_category(id, &category);
     }
 
     /// Returns whether the main dock surface holds any tab.
@@ -911,6 +913,7 @@ impl EditorServicesState {
             .is_some_and(|descriptor| descriptor.category == category)
     }
 
+    #[cfg(test)]
     fn window_exists(&self, id: EditorWindowId) -> bool {
         self.windows.iter().any(|window| window.id == id)
     }
