@@ -72,7 +72,7 @@ let mut unloaded_consumer = events.subscribe::<AssetUnloaded>();
 let mut load = Some(registry.load_asset::<Model>(
     &AssetHandle::from_raw("models/hero.dirkasset", AssetType::Model)));
 // Keeps the model loaded once the load completes.
-let mut model = None;
+let mut _model = None;
 
 // 4. Game loop — call once per frame.
 loop {
@@ -81,7 +81,7 @@ loop {
     // Poll until the load yields its result, then stop polling.
     if let Some(result) = load.as_mut().and_then(|load| load.try_poll()) {
         load = None;
-        model = Some(result?);
+        _model = Some(result?);
     }
 
     for event in loaded_consumer.consume_all() {
