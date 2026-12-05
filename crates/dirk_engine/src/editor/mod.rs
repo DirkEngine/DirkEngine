@@ -102,6 +102,20 @@ impl<'a> EditorRenderContext<'a> {
     pub fn delta_time(&self) -> f64 {
         self.delta_time
     }
+
+    /// Returns the context editor UI capabilities draw with this frame.
+    fn ui_context(
+        &self,
+        commands: &EditorCommandSender,
+        universe: &'a Universe,
+    ) -> EditorUiContext<'a> {
+        EditorUiContext {
+            delta_time: self.delta_time,
+            commands: commands.clone(),
+            handle: self.handle,
+            universe,
+        }
+    }
 }
 
 /// Per-frame context passed to editor UI capabilities.
@@ -601,13 +615,8 @@ impl EditorServices {
             return Ok(());
         }
 
-        let mut menu_context = EditorMenuContext::new(windows, (*editor_commands).clone());
-        let mut context = EditorUiContext {
-            delta_time: context.delta_time(),
-            commands: (*editor_commands).clone(),
-            handle: context.handle,
-            universe,
-        };
+        let mut menu_context = EditorMenuContext::new(windows, editor_commands.clone());
+        let mut context = context.ui_context(editor_commands, universe);
 
         let mut result = Ok(());
         egui::Panel::top("dirk_editor_menu_bar").show(ui, |ui| {
@@ -643,12 +652,7 @@ impl EditorServices {
         universe: &Universe,
     ) -> anyhow::Result<()> {
         let mut result = Ok(());
-        let mut ui_context = EditorUiContext {
-            delta_time: context.delta_time(),
-            commands: (*editor_commands).clone(),
-            handle: context.handle,
-            universe,
-        };
+        let mut ui_context = context.ui_context(editor_commands, universe);
         let mut tab_viewer = EditorDockTabViewer {
             windows,
             closed_windows,
