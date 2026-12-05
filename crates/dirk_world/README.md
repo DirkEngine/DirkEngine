@@ -16,5 +16,6 @@ the renderer uploads it. To show another model, set a new
 `Renderable::new(handle)` on the entity: changing the `model` of a
 `Renderable` that already loaded one loads nothing.
 
-A `Renderable` keeps its model loaded. Once no `Renderable` holds the model,
-it unloads when the last other `Handle` to it, such as the renderer's, drops.
+A `Renderable` keeps its model loaded. The model unloads once no `Renderable`
+and no other `Handle` holds it, such as one game code kept from
+`AssetRegistry::load_asset`, and the renderer then frees its GPU copy.
