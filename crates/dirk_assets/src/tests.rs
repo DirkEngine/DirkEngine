@@ -765,6 +765,15 @@ mod handle {
         // Should compile and run without locking the inner mutex for a write.
         let _ = format!("{h:?}");
     }
+
+    #[test]
+    fn loaded_event_message_says_loaded() {
+        let handle = fake_handle(0, "models/cube.dirkasset");
+        assert_eq!(
+            AssetLoaded { handle }.debug(),
+            r#"asset Handle { asset: "models/cube.dirkasset", .. } loaded"#
+        );
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
