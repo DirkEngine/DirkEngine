@@ -55,7 +55,7 @@ pub(crate) struct InternalAssetUnloaded {
 /// [`Handle::take`]: crate::Handle::take
 /// [`Model`]: crate::Model
 #[derive(Event, Clone, Debug)]
-#[event("asset {handle:?} unloaded")]
+#[event("asset {handle:?} loaded")]
 pub struct AssetLoaded<T: Asset> {
     /// A cloneable handle to the loaded asset.
     ///
