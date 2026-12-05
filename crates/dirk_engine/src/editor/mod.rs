@@ -341,7 +341,7 @@ impl EditorServices {
         let default_open = descriptor.default_open;
         let mut state = self.state.lock();
         let id = EditorWindowId(state.next_window_id);
-        state.next_window_id += 1;
+        state.next_window_id = state.next_window_id.wrapping_add(1);
         state.windows.push(RegisteredWindow {
             id,
             descriptor,
@@ -396,7 +396,7 @@ impl EditorServices {
         let descriptor = menu.descriptor();
         let mut state = self.state.lock();
         let id = EditorMenuId(state.next_menu_id);
-        state.next_menu_id += 1;
+        state.next_menu_id = state.next_menu_id.wrapping_add(1);
         state.menus.push(RegisteredMenu {
             id,
             title: descriptor.title,
