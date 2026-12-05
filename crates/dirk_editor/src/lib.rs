@@ -154,8 +154,13 @@ impl EditorWindow for EngineDiagnosticsWindow {
         ));
         ui.label(format!("frame: {}", context.handle.frame()));
         ui.label(format!("status: {:?}", context.handle.status()));
-        ui.label(format!("delta: {:.2} ms", context.delta_time() * 1_000.0));
-        ui.label(format!("fps: {:.0}", 1.0 / context.delta_time()));
+        let delta_time = context.delta_time();
+        ui.label(format!("delta: {:.2} ms", delta_time * 1_000.0));
+        if delta_time > 0.0 {
+            ui.label(format!("fps: {:.0}", 1.0 / delta_time));
+        } else {
+            ui.label("fps: -");
+        }
         Ok(())
     }
 }
