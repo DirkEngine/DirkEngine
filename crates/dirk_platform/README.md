@@ -1,11 +1,19 @@
-# platform
+# `dirk_platform`
 
-This crate contains the platform layer. It should be the only place where
-platform-dependent code or platform `#[cfg]` attributes are needed, which keeps
-the rest of the engine behind a central platform API.
-
-The `DirkEngine` platform API is built on `winit`.
+The platform layer: windows and the events the OS sends about them. It is the
+only crate that uses `winit`, so the rest of the engine depends on this
+crate's types instead.
 
 Register `PlatformPlugin` with an `EngineBuilder` to install the platform
-subsystem. The plugin creates the main window and publishes a `PlatformWindows`
-resource for subsystems such as the renderer and demo setup.
+subsystem. The plugin creates the main window and publishes a
+`PlatformWindows` resource, which the renderer uses to reach the windows.
+As the OS reports them, the subsystem dispatches these events on the event
+bus:
+
+- `PlatformEvent` when a window is created, asked to close or destroyed;
+- `WindowEvent` when a window is resized, gains or loses focus, is occluded
+  or changes theme;
+- `WindowInputEvent` for each input a window receives, as a
+  `dirk_input::InputEvent`.
+
+The engine exits once every window has closed.
