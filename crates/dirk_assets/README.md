@@ -49,8 +49,9 @@ builder.with_plugin(dirk_assets::AssetsPlugin)?;
 
 [`AssetRegistry::init_at`] creates a registry over another asset root, such
 as a test's temporary directory. A load runs on the worker pool: await the
-[`AssetLoad`] it returns, or poll it once per frame with
-[`AssetLoad::try_poll`].
+[`AssetLoad`] it returns, or poll it with [`AssetLoad::try_poll`] once per
+frame until it yields its result. Polling it after that panics. The asset
+stays loaded while you hold the [`Handle<T>`] the load returns.
 
 ```rust
 use dirk_assets::{AssetRegistry, AssetHandle, AssetType, AssetLoaded, AssetUnloaded, Model};
@@ -68,15 +69,19 @@ let mut loaded_consumer = events.subscribe::<AssetLoaded<Model>>();
 let mut unloaded_consumer = events.subscribe::<AssetUnloaded>();
 
 // 3. Load an asset by its path relative to the asset root.
-let mut load = registry.load_asset::<Model>(
-    &AssetHandle::from_raw("models/hero.dirkasset", AssetType::Model));
+let mut load = Some(registry.load_asset::<Model>(
+    &AssetHandle::from_raw("models/hero.dirkasset", AssetType::Model)));
+// Keeps the model loaded once the load completes.
+let mut model = None;
 
 // 4. Game loop — call once per frame.
 loop {
     registry.tick();
 
-    if let Some(result) = load.try_poll() {
-        let _handle = result?;
+    // Poll until the load yields its result, then stop polling.
+    if let Some(result) = load.as_mut().and_then(|load| load.try_poll()) {
+        load = None;
+        model = Some(result?);
     }
 
     for event in loaded_consumer.consume_all() {

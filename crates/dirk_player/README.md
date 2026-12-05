@@ -17,7 +17,8 @@ for other subsystem factories:
 
 ## Spawn a player
 
-`dirk_player` owns no ECS entities. Game code links a player to one:
+`dirk_player` owns no ECS entities and no camera state. Game code links a
+player to an entity:
 
 1. Create the player with `PlayerRegistry::new_player`, which returns its
    `PlayerId` and dispatches `PlayerSpawned`.
