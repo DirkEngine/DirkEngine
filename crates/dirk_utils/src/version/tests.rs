@@ -34,7 +34,7 @@ fn patch_overflow_panics() {
 
 #[test]
 fn bump_increments_one_field_and_resets_lower_ones() {
-    for (bumped, expected) in [
+    for (row, (bumped, expected)) in [
         (
             Version::new(1, 5, 3).bump_major(),
             Some(Version::new(2, 0, 0)),
@@ -54,8 +54,11 @@ fn bump_increments_one_field_and_resets_lower_ones() {
             Version::new(1, 1023, 4095).bump_major(),
             Some(Version::new(2, 0, 0)),
         ),
-    ] {
-        assert_eq!(bumped, expected);
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert_eq!(bumped, expected, "row {row}");
     }
 }
 
