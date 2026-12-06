@@ -404,14 +404,7 @@ fn modifiers_from_winit(modifiers: ModifiersState) -> Modifiers {
 
 pub(crate) fn logical_key_from_winit(key: &Key) -> Option<LogicalKey> {
     Some(match key {
-        Key::Character(text) => {
-            let text: &str = text.as_ref();
-            if text == " " {
-                LogicalKey::Named(NamedKey::Space)
-            } else {
-                LogicalKey::character(text)
-            }
-        }
+        Key::Character(text) => LogicalKey::from(text.as_str()),
         Key::Named(named) => LogicalKey::Named(named_key_from_winit(*named)?),
         Key::Unidentified(_) | Key::Dead(_) => return None,
     })
@@ -481,6 +474,10 @@ mod tests {
         assert_eq!(
             logical_key_from_winit(&Key::Character("W".into())),
             Some(LogicalKey::Character("w".to_owned()))
+        );
+        assert_eq!(
+            logical_key_from_winit(&Key::Character(" ".into())),
+            Some(LogicalKey::Named(NamedKey::Space))
         );
     }
 

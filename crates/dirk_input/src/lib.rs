@@ -33,6 +33,18 @@ pub enum LogicalKey {
     Named(NamedKey),
 }
 
+impl From<&str> for LogicalKey {
+    /// Reads the text a key types: a space is the named Space key, and any
+    /// other text a normalized character key.
+    fn from(text: &str) -> Self {
+        if text == " " {
+            Self::Named(NamedKey::Space)
+        } else {
+            Self::character(text)
+        }
+    }
+}
+
 impl LogicalKey {
     /// Creates a normalized character key.
     #[must_use]
