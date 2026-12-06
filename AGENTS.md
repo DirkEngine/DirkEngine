@@ -104,8 +104,7 @@ its `references/checks.md`) don't apply to DirkEngine's existing comments,
 which agents must not trim or rewrite. Follow `docs/dev/rust-conventions.md`
 for what is particular to DirkEngine, and the style of neighbouring code.
 Clippy and the standard's Dylint lints enforce most rules (`[workspace.lints]`
-in `Cargo.toml`, `clippy.toml`), and `deny.toml` keeps `ash`, `winit` and
-`egui` behind the crates that wrap them.
+in `Cargo.toml`, `clippy.toml`).
 
 When a dependency's API matters, read its source in `~/.cargo/registry/src`
 at the version in `Cargo.lock`, not what you remember: ash, winit, egui and
@@ -176,8 +175,7 @@ title becomes the commit on `main`.
 
 Keep pull requests small and focused: one change each, which a reviewer can
 read in one sitting. Split refactors from behaviour changes, and stack
-dependent pull requests, each on the last. A pull request that closes an
-issue says `Fixes #123`.
+dependent pull requests, each on the last.
 
 Open pull requests as drafts while iterating: CI then skips macOS, its
 slowest runner. Mark them ready for review to run the full matrix.
