@@ -69,10 +69,7 @@ scopes = [
     "xtask",
 ]
 approvers = ["PiquelChips"]
-# Only reported until the open stack lands: about 20 of its pull requests
-# change budget.toml or standard.toml, and each would need the label again
-# after every push.
-enforce-lint-exceptions = false
+enforce-lint-exceptions = true
 
 # Each scoped deviation lists the files its findings were in when DirkEngine
 # adopted the standard; `cargo xtask standard --fix` drops each file once it
