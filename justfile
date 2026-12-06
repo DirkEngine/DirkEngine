@@ -38,7 +38,7 @@ fmt-check:
 # so a crate can compile there only because another crate enables a feature it
 # needs: linting each crate alone catches that.
 # The standard's Dylint lints run last, on the nightly their library pins, with
-# every feature; for now they only warn.
+# every feature, with warnings denied.
 # Clippy with warnings denied: every target, both feature sets, each crate alone; then Dylint.
 lint:
     #!/usr/bin/env bash
@@ -48,7 +48,7 @@ lint:
     for manifest in apps/*/Cargo.toml crates/*/Cargo.toml tools/*/Cargo.toml; do
         cargo clippy --locked --manifest-path "$manifest" --all-targets -- -D warnings
     done
-    CARGO_NET_GIT_FETCH_WITH_CLI=true cargo dylint --all -- --locked --workspace --all-targets --all-features
+    CARGO_NET_GIT_FETCH_WITH_CLI=true DYLINT_RUSTFLAGS='-D warnings' cargo dylint --all -- --locked --workspace --all-targets --all-features
 
 # Arguments replace `--workspace`, such as `just test -p dirk_events -E 'test(flush)'`.
 # The tests with every feature; arguments go on to nextest.
