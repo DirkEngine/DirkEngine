@@ -38,23 +38,35 @@ pub fn format_path(base: &Path, path: &Path) -> std::io::Result<PathBuf> {
         .to_path_buf())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Displays an error followed by each cause in its
+/// [`source`](std::error::Error::source) chain, separated by `: `, such as
+/// `Asset load error: loading glTF model: expected ident at line 1 column 2`.
+/// A cause the text before it already equals or ends with after `: `, as an
+/// error that displays its source does, is written once.
+///
+/// Log errors through it, as `Display` alone drops their causes:
+/// `error!(error = %ErrorChain(&error), "...")`.
+pub struct ErrorChain<'a>(pub &'a (dyn std::error::Error + 'a));
 
-    #[test]
-    fn format_path_checks_its_base() -> std::io::Result<()> {
-        let root = std::env::temp_dir().join(format!("dirk-format-path-{}", std::process::id()));
-        let base = root.join("base");
-        let outside = root.join("outside");
-        std::fs::create_dir_all(&base)?;
-        std::fs::create_dir_all(&outside)?;
-        let result = (|| {
-            assert_eq!(format_path(&base, &base)?, PathBuf::new());
-            assert!(format_path(&base, &outside).is_err());
-            Ok(())
-        })();
-        std::fs::remove_dir_all(root)?;
-        result
+impl std::fmt::Display for ErrorChain<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut written = self.0.to_string();
+        let mut source = self.0.source();
+        while let Some(cause) = source {
+            let cause_text = cause.to_string();
+            let shown = written == cause_text
+                || written
+                    .strip_suffix(&cause_text)
+                    .is_some_and(|before| before.ends_with(": "));
+            if !shown {
+                written.push_str(": ");
+                written.push_str(&cause_text);
+            }
+            source = cause.source();
+        }
+        f.write_str(&written)
     }
 }
+
+#[cfg(test)]
+mod tests;

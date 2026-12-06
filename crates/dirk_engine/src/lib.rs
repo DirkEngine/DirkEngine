@@ -460,20 +460,11 @@ impl Engine {
     }
 }
 
-/// Builds an owned report of `err`, including every cause in its chain.
-///
-/// Engine errors already display their direct source, so only deeper causes
-/// are appended.
+/// Builds an owned report of `err`: its message followed by each cause in its
+/// chain, as [`ErrorChain`](dirk_utils::ErrorChain) writes them, so a cause
+/// the message already displays after `: ` is not repeated.
 fn error_report(err: &Error) -> anyhow::Error {
-    use std::{error::Error as _, fmt::Write as _};
-
-    let mut message = err.to_string();
-    let mut cause = err.source().and_then(std::error::Error::source);
-    while let Some(inner) = cause {
-        let _ = write!(message, ": {inner}");
-        cause = inner.source();
-    }
-    anyhow::Error::msg(message)
+    anyhow::Error::msg(dirk_utils::ErrorChain(err).to_string())
 }
 
 impl Drop for Engine {
