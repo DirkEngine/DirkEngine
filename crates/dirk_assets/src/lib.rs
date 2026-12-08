@@ -751,12 +751,18 @@ impl AssetRegistryInner {
             let entry = entry?;
             let path = entry.path().canonicalize()?;
             let metadata = entry.metadata()?;
+            #[cfg_attr(
+                dylint_lib = "standard_lints",
+                expect(
+                    string_literal_logic,
+                    reason = "A file extension in a directory listing is free text; descriptors are the `.dirkasset` files"
+                )
+            )]
+            let descriptor = path.extension().and_then(|e| e.to_str()) == Some(DIRK_ASSET_EXT);
 
             if metadata.is_dir() {
                 self.load(base, &path)?;
-            } else if metadata.is_file()
-                && path.extension().and_then(|e| e.to_str()) == Some(DIRK_ASSET_EXT)
-            {
+            } else if metadata.is_file() && descriptor {
                 let relative_path = path
                     .strip_prefix(base)
                     .map(std::path::Path::to_path_buf)
