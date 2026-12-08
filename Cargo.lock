@@ -3811,6 +3811,7 @@ dependencies = [
  "anyhow",
  "cargo_metadata",
  "clap",
+ "proc-macro2",
  "sourceorigin-standard",
  "syn 2.0.118",
 ]

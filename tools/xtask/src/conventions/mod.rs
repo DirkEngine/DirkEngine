@@ -17,7 +17,7 @@ use std::process::Command;
 use anyhow::{Context, Result, ensure};
 use cargo_metadata::{DependencyKind, MetadataCommand, TargetKind};
 use syn::punctuated::Punctuated;
-use syn::{Attribute, Item, Token, Visibility};
+use syn::{Attribute, ImplItem, Item, Signature, Token, TraitItem, Visibility};
 
 /// Declares [`Rule`]: each variant's doc comment is the rule's text, and its
 /// string its name.
@@ -56,6 +56,11 @@ rules! {
     /// its alias `pub type Result<T>`. Other error types, such as a source
     /// the `Error` wraps, may live beside the code that raises them.
     ErrorsModule = "errors-module",
+    /// Every `unsafe fn`, private ones included, has a `# Safety` section in
+    /// its doc comment, saying what a caller must uphold. Clippy's
+    /// `missing_safety_doc` checks only the public API. A trait impl's methods
+    /// take their trait's.
+    SafetySection = "safety-section",
 }
 
 impl fmt::Display for Rule {
@@ -94,6 +99,57 @@ struct Source {
     file: syn::File,
 }
 
+impl Source {
+    /// Every item of the file, those of its inline modules included, in
+    /// source order.
+    fn items(&self) -> Vec<&Item> {
+        let mut items = Vec::new();
+        let mut pending: Vec<&Item> = self.file.items.iter().rev().collect();
+        while let Some(item) = pending.pop() {
+            if let Item::Mod(module) = item
+                && let Some((_, content)) = &module.content
+            {
+                pending.extend(content.iter().rev());
+            }
+            items.push(item);
+        }
+        items
+    }
+
+    /// The line `span` starts on, counting from 1.
+    fn line(span: proc_macro2::Span) -> usize {
+        span.start().line
+    }
+
+    /// The names of the file's `unsafe fn`s without a `# Safety` section,
+    /// outside trait impls, with their lines.
+    fn unsafe_fns_without_safety(&self) -> Vec<(String, usize)> {
+        let mut fns: Vec<(&[Attribute], &Signature)> = Vec::new();
+        for item in self.items() {
+            match item {
+                Item::Fn(item) => fns.push((&item.attrs, &item.sig)),
+                Item::Impl(item) if item.trait_.is_none() => {
+                    fns.extend(item.items.iter().filter_map(|item| match item {
+                        ImplItem::Fn(item) => Some((item.attrs.as_slice(), &item.sig)),
+                        _ => None,
+                    }));
+                }
+                Item::Trait(item) => {
+                    fns.extend(item.items.iter().filter_map(|item| match item {
+                        TraitItem::Fn(item) => Some((item.attrs.as_slice(), &item.sig)),
+                        _ => None,
+                    }));
+                }
+                _ => {}
+            }
+        }
+        fns.into_iter()
+            .filter(|(attrs, sig)| sig.unsafety.is_some() && !has_safety_section(attrs))
+            .map(|(_, sig)| (sig.ident.to_string(), Self::line(sig.ident.span())))
+            .collect()
+    }
+}
+
 /// Whether `attrs` derive a trait named `Error`, such as `thiserror::Error`.
 fn derives_error(attrs: &[Attribute]) -> bool {
     attrs
@@ -109,6 +165,21 @@ fn derives_error(attrs: &[Attribute]) -> bool {
                 .last()
                 .is_some_and(|segment| segment.ident == "Error")
         })
+}
+
+/// Whether the doc comment in `attrs` has a `Safety` heading, at any level.
+fn has_safety_section(attrs: &[Attribute]) -> bool {
+    attrs.iter().any(|attr| match &attr.meta {
+        syn::Meta::NameValue(doc) if doc.path.is_ident("doc") => matches!(
+            &doc.value,
+            syn::Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(text), .. })
+                if text.value().lines().any(|line| {
+                    let line = line.trim();
+                    line.starts_with('#') && line.trim_start_matches('#').trim() == "Safety"
+                })
+        ),
+        _ => false,
+    })
 }
 
 /// The libraries [`Rule::ErrorsModule`] leaves out. `dirk_universe`'s one
@@ -214,6 +285,25 @@ impl Workspace {
             .iter()
             .flat_map(|&rule| match rule {
                 Rule::ErrorsModule => self.errors_modules(),
+                Rule::SafetySection => self.safety_sections(),
+            })
+            .collect()
+    }
+
+    /// [`Rule::SafetySection`]'s violations.
+    fn safety_sections(&self) -> Vec<Violation> {
+        self.sources
+            .iter()
+            .flat_map(|source| {
+                source
+                    .unsafe_fns_without_safety()
+                    .into_iter()
+                    .map(|(name, line)| Violation {
+                        rule: Rule::SafetySection,
+                        path: source.path.clone(),
+                        line,
+                        message: format!("`{name}` is an `unsafe fn` without a `# Safety` section: say in its doc comment what a caller must uphold"),
+                    })
             })
             .collect()
     }

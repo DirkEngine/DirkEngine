@@ -11,6 +11,7 @@ publish = false
 anyhow.workspace = true
 cargo_metadata.workspace = true
 clap.workspace = true
+proc-macro2 = { workspace = true, features = ["span-locations"] }
 sourceorigin-standard.workspace = true
 syn.workspace = true
 
