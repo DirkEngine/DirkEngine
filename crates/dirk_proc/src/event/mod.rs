@@ -48,8 +48,8 @@ pub fn derive_event_struct(input: &DeriveInput, data: &DataStruct) -> syn::Resul
     Ok(event_impl(input, &content))
 }
 
-/// Returns the `impl Event` block for `input`, keeping its generics, whose
-/// `debug` method runs `debug_body`.
+/// Returns the `impl Event` block for `input`, with its generics. Its `debug`
+/// method runs `debug_body`.
 fn event_impl(input: &DeriveInput, debug_body: &TokenStream) -> TokenStream {
     let name = &input.ident;
     // Split generics into the three parts needed for an impl block:
