@@ -21,7 +21,9 @@ for other subsystem factories:
 player to an entity:
 
 1. Create the player with `PlayerRegistry::new_player`, which returns its
-   `PlayerId` and dispatches `PlayerSpawned`.
+   `PlayerId` and dispatches `PlayerSpawned`. Do it in `Subsystem::start` or
+   later: the renderer subscribes to `PlayerSpawned` when its factory runs, so
+   a player created in an earlier factory gets no viewport.
 2. Spawn an entity with that `PlayerId` as a component and a
    `dirk_world::components::Transform`.
 
