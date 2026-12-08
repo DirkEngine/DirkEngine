@@ -154,8 +154,7 @@ the exact command that failed and why.
 Before handing back a feature, walk this list and say which entries applied:
 
 - Its plugin is registered in `DefaultPlugins` (`apps/dirkengine/src/lib.rs`),
-  and in the CLI (`apps/dirkengine/src/cli.rs`) and the root README's example,
-  which repeat the list.
+  and in the root README's example, which repeats the list.
 - It works with the `editor` feature and without it; an editor window or
   command sits behind the feature.
 - Its input goes through `dirk_input` bindings, and its events are

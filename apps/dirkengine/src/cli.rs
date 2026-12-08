@@ -3,7 +3,6 @@
 
 use anyhow::Context;
 use clap::{ArgAction, Parser};
-use dirk_engine::EnginePlugin as _;
 
 #[derive(Parser, Debug)]
 #[command(name = "dirkengine")]
@@ -39,7 +38,7 @@ pub fn run() -> anyhow::Result<()> {
         }
     }
 
-    crate::DefaultPlugins.build(&mut builder)?;
+    builder.with_plugin(crate::DefaultPlugins)?;
 
     if !cli.no_demo {
         builder.with_plugin(crate::demo::DemoPlugin)?;
