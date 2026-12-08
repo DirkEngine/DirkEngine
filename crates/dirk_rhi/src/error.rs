@@ -34,6 +34,10 @@ pub enum Error {
         /// How long the wait lasted.
         timeout: Duration,
     },
+    /// The swapchain cannot present right now, such as to a minimized
+    /// window. Skip presenting and acquire again next frame.
+    #[error("the swapchain is out of date and cannot be recreated yet")]
+    SwapchainOutOfDate,
     /// A request was rejected before reaching the native API.
     #[error("invalid {object} `{label}`: {reason}")]
     Invalid {
@@ -53,6 +57,13 @@ pub enum Error {
 #[error(transparent)]
 pub struct NativeError(native::Cause);
 
+/// A window's handles that could not be read, as when creating a surface.
+impl From<raw_window_handle::HandleError> for NativeError {
+    fn from(error: raw_window_handle::HandleError) -> Self {
+        Self(error.into())
+    }
+}
+
 impl Error {
     /// Whether the machine has no device the RHI can use: none is suitable,
     /// the native graphics library is not installed, or it is installed but
@@ -62,7 +73,10 @@ impl Error {
         match self {
             Self::NoSuitableDevice(_) => true,
             Self::Native { source, .. } => source.0.is_unavailable(),
-            Self::DeviceLost | Self::Timeout { .. } | Self::Invalid { .. } => false,
+            Self::DeviceLost
+            | Self::Timeout { .. }
+            | Self::SwapchainOutOfDate
+            | Self::Invalid { .. } => false,
         }
     }
 

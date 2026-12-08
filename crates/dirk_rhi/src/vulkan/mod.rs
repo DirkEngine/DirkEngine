@@ -10,6 +10,7 @@ mod image;
 mod instance;
 mod pass;
 mod pipeline;
+mod presentation;
 mod queue;
 mod sampler;
 
@@ -18,6 +19,7 @@ pub(crate) use command::{CommandBuffer, CommandPool};
 pub(crate) use device::Device;
 pub(crate) use image::{Image, ImageId};
 pub(crate) use pipeline::{GraphicsPipeline, PipelineId, ShaderModule};
+pub(crate) use presentation::{Presentation, Semaphore, Surface, Swapchain};
 pub(crate) use sampler::Sampler;
 
 use crate::{Error, Result};
@@ -38,6 +40,9 @@ pub(crate) enum Cause {
     /// SPIR-V could not be read.
     #[error("SPIR-V")]
     Spirv(#[from] std::io::Error),
+    /// A window's native handles could not be read.
+    #[error("window handle")]
+    Window(#[from] raw_window_handle::HandleError),
 }
 
 impl Cause {
@@ -46,7 +51,7 @@ impl Cause {
     pub(crate) const fn is_unavailable(&self) -> bool {
         match self {
             Self::Loading(_) | Self::Result(vk::Result::ERROR_INCOMPATIBLE_DRIVER) => true,
-            Self::Result(_) | Self::Allocation(_) | Self::Spirv(_) => false,
+            Self::Result(_) | Self::Allocation(_) | Self::Spirv(_) | Self::Window(_) => false,
         }
     }
 }
@@ -78,4 +83,4 @@ macro_rules! device_children {
     )+};
 }
 
-device_children!(Buffer, Image, ShaderModule, GraphicsPipeline);
+device_children!(Buffer, Image, ShaderModule, GraphicsPipeline, Swapchain);
