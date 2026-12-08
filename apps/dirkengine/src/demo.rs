@@ -21,7 +21,6 @@ impl EnginePlugin for DemoPlugin {
             Ok(Demo {
                 players: ctx.resource::<dirk_player::PlayerRegistry>()?,
                 universe: ctx.resource::<dirk_universe::UniverseHandle>()?,
-                started: false,
             })
         });
         Ok(())
@@ -32,7 +31,6 @@ impl EnginePlugin for DemoPlugin {
 struct Demo {
     players: dirk_player::PlayerRegistry,
     universe: UniverseHandle,
-    started: bool,
 }
 
 impl Subsystem for Demo {
@@ -41,10 +39,6 @@ impl Subsystem for Demo {
     }
 
     fn start(&mut self, _engine: &EngineHandle) -> anyhow::Result<()> {
-        if self.started {
-            return Ok(());
-        }
-
         let mut cmd = self.universe.command_buffer();
 
         let world_id = create_test_world(&mut cmd);
@@ -62,8 +56,6 @@ impl Subsystem for Demo {
         );
 
         cmd.submit();
-
-        self.started = true;
         Ok(())
     }
 }
