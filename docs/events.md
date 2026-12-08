@@ -21,8 +21,8 @@ struct PlayerScored {
 `#[derive(Event)]` makes the type an event. The optional `#[event("…")]`
 string is what the logs print for it; without one they print its `Debug`
 output. The string takes `format!`'s format specs, such as `{x:.1}`. Every
-placeholder names a field (`{points}`, or `{0}` in a tuple struct), never `{}`,
-and a width or precision can't be `.*` or `N$`. A unit struct gives a static
+placeholder names a field (`{points}`, or `{0}` in a tuple struct) or `self`,
+never `{}`, and a width or precision can't be `.*` or `N$`. A unit struct gives a static
 message:
 
 ```rust
@@ -122,9 +122,12 @@ Outside a factory, `EngineHandle::events` returns the same bus.
 ## Check that it works
 
 1. Register the plugin with `builder.with_plugin(ScorePlugin)?`. `just run`
-   runs the `dirkengine` binary, whose plugins are the ones `DefaultPlugins`
-   (`apps/dirkengine/src/lib.rs`) registers, so add it there to try it.
-2. Run the engine with `-vv` to log at trace level, and keep your event's
+   runs the `dirkengine` binary, which registers `DefaultPlugins`
+   (`apps/dirkengine/src/lib.rs`), so add it there to try it.
+2. Have a subsystem dispatch `PlayerScored`, as in
+   [Send events from a subsystem](#send-events-from-a-subsystem): the example
+   above only reads it.
+3. Run the engine with `-vv` to log at trace level, and keep your event's
    lines:
 
    ```console

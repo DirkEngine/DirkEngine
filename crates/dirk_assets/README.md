@@ -31,7 +31,9 @@ have. The only one is `"model"`, whose `gltf` path is relative to the
 directory holding the `.dirkasset` file.
 
 At startup the registry logs a warning for each descriptor that fails
-validation, such as one whose glTF file is missing, and leaves it out.
+validation, such as one whose glTF file is missing, and leaves it out. A
+descriptor that can't be read or isn't valid JSON fails `AssetRegistry::init`
+instead.
 
 ## Engine integration
 

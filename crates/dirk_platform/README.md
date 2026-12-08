@@ -13,7 +13,7 @@ bus:
 - `PlatformEvent` when a window is created, asked to close or destroyed;
 - `WindowEvent` when a window is resized, gains or loses focus, is occluded
   or changes theme;
-- `WindowInputEvent` for each input a window receives, as a
-  `dirk_input::InputEvent`.
+- `WindowInputEvent` for each key, pointer, scroll, modifier or focus input a
+  window receives, as a `dirk_input::InputEvent`.
 
 The engine exits once every window has closed.
