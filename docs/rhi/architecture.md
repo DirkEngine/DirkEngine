@@ -63,8 +63,8 @@ Goal: **simple and intuitive, yet very powerful and performant.** When in doubt,
   cannot propagate (e.g. in `Drop`).
 - Format capability tables and limits are queried once at device creation and cached.
 - `bitflags` (already in the lockfile) for flag types; no hand-written flag macros.
-- Lint exceptions follow the conventions (`docs/dev/rust-conventions.md`): never `#[allow]`,
-  only `#[expect(lint, reason = "...")]` on the smallest item.
+- Lint exceptions are never `#[allow]`, only `#[expect(lint, reason = "...")]` on the
+  smallest item (Clippy's `allow_attributes` and `allow_attributes_without_reason`).
 
 ## Lifetime: owners drop, the RHI defers the native free until the GPU is done
 
