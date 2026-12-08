@@ -46,8 +46,8 @@ enums.
    self.dispatcher.dispatch(PlayerScored { points: 10 });
    ```
 
-`dispatch` never blocks: a worker thread delivers the event to every
-consumer. Any number of subsystems can register a dispatcher for the same
+`dispatch` queues the event and returns without waiting for it to be
+delivered: a worker thread delivers it to every consumer. Any number of subsystems can register a dispatcher for the same
 event.
 
 ## React to events in a subsystem

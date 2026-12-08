@@ -14,6 +14,7 @@ bus:
 - `WindowEvent` when a window is resized, gains or loses focus, is occluded
   or changes theme;
 - `WindowInputEvent` for each key, pointer, scroll, modifier or focus input a
-  window receives, as a `dirk_input::InputEvent`.
+  window receives that the engine maps, as a `dirk_input::InputEvent`; others,
+  such as IME input, are dropped.
 
 The engine exits once every window has closed.
