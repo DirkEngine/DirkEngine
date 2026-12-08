@@ -3810,7 +3810,9 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "proc-macro2",
  "sourceorigin-standard",
+ "syn 2.0.118",
 ]
 
 [[package]]

@@ -12,14 +12,17 @@ Checks the repository against the rules of the engineering standard, the
 violation with its location, rule and fix, and fails when there is one.
 `standard.toml` and `budget.toml`, at the root, hold how the repository applies
 the rules: its settings, its deviations with their reasons, and each crate's
-budget of exceptions. `just standard` runs it, and CI runs it in a job of its
-own on every change.
+budget of exceptions. It then checks `DirkEngine`'s own rules, which
+`src/conventions` holds: the conventions particular to this repository. `just
+standard` runs it, and CI runs it in a job of its own on every change.
 
 - `cargo xtask standard --fix` first makes the fixes that need no judgement,
   such as lowering a budget to what its crate holds, and prints each.
-- `cargo xtask standard report` prints each rule's violations and deviation,
-  with the `#[expect]`s, `// INVARIANT:` lines and allowed lints, as JSON.
-- `cargo xtask standard rules` lists the rules.
+- `cargo xtask standard report` prints each of the standard's rules'
+  violations and deviation, with the `#[expect]`s, `// INVARIANT:` lines and
+  allowed lints, as JSON. `DirkEngine`'s own rules aren't in it.
+- `cargo xtask standard rules` lists the rules, the standard's then
+  `DirkEngine`'s.
 - `cargo xtask standard skills` writes the standard's shared skills into
   `.agents/skills`.
 

@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 mod ci;
+mod conventions;
 mod standard;
 
 use std::path::Path;
@@ -24,7 +25,8 @@ struct Cli {
 #[derive(Subcommand)]
 enum Task {
     /// Check the repository against the engineering standard's rules
-    /// (`sourceorigin-standard`), or report on, list or sync them.
+    /// (`sourceorigin-standard`) and `DirkEngine`'s own, or report on, list or
+    /// sync them.
     Standard(standard::Standard),
     /// Run CI's checks for only what changed since the merge base with
     /// `base`, counting uncommitted and untracked files.
