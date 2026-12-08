@@ -1,3 +1,4 @@
+use dirk_rhi_test_shaders::support::Gpu;
 use dirk_utils::ErrorChain;
 
 use crate::{
@@ -9,10 +10,9 @@ use crate::{
 /// Skips it, with a note, on machines without a Vulkan driver or a suitable
 /// device, unless `DIRK_REQUIRE_GPU=1` makes that fail.
 fn with_rhi(test: impl FnOnce(&mut Rhi) -> Result<()>) -> Result<()> {
-    let required = std::env::var_os("DIRK_REQUIRE_GPU").is_some_and(|required| required == "1");
     match Rhi::new(&RhiCreateInfo::default()) {
         Ok(mut rhi) => test(&mut rhi),
-        Err(error) if error.is_no_device() && !required => {
+        Err(error) if error.is_no_device() && Gpu::from_env() == Gpu::Optional => {
             eprintln!("skipping native test: {}", ErrorChain(&error));
             Ok(())
         }
