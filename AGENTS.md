@@ -32,7 +32,8 @@ is `apps/dirkengine` (its `src/lib.rs` holds `DefaultPlugins` and its
   `#[derive(Component)]`, `#[derive(System)]`, `#[system_trait]`).
 - `dirk_utils`, `dirk_build`: small shared utilities, and build script helpers.
 
-`docs/dev/rust-conventions.md` describes how the crates depend on each other.
+`docs/dev/architecture.md` describes how the crates depend on each other and
+how a feature enters the engine.
 
 ## Glossary
 
