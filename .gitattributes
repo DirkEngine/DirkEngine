@@ -2,9 +2,12 @@
 # and leaves them out of the language stats, and the cleanup's stats.py counts
 # them apart from the hand-written code.
 
-# Models exported by modelling tools; test.gltf is a hand-written test fixture.
+# Models exported by modelling tools; the test fixtures are hand-written.
 assets/models/**/*.gltf linguist-generated
-assets/models/test/test.gltf -linguist-generated
+assets/models/test/** -linguist-generated
 
-# The standard's shared skills, which `cargo xtask standard skills` syncs.
-.agents/skills/** linguist-generated
+# The standard's shared skills, which `cargo xtask standard skills` syncs. A
+# skill written for DirkEngine alone is hand-written and gets no line here.
+.agents/skills/cleanup/** linguist-generated
+.agents/skills/docs/** linguist-generated
+.agents/skills/standard/** linguist-generated
