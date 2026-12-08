@@ -134,6 +134,7 @@ While iterating, check only the crates you changed:
 ```sh
 just fmt
 cargo clippy --locked -p <crate> --all-targets --all-features -- -D warnings
+CARGO_NET_GIT_FETCH_WITH_CLI=true DYLINT_RUSTFLAGS='-D warnings' cargo dylint --all -- --locked -p <crate> --all-targets --all-features
 just test -p <crate>
 ```
 

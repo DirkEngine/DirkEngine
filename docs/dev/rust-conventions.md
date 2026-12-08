@@ -74,9 +74,10 @@ doesn't trigger the lint.
 
 `just lint` also runs the standard's
 [Dylint lints](https://github.com/sourceorigin-dev/standard/tree/main/lints),
-at the commit `Cargo.toml` pins, with every feature. They need
-`cargo install --locked cargo-dylint@6.3.2 dylint-link@6.3.2`, and build with
-the nightly their library pins, which rustup installs the first time they run.
+at the commit `Cargo.toml` pins, with every feature and warnings denied.
+They need `cargo install --locked cargo-dylint@6.3.2 dylint-link@6.3.2`, and
+build with the nightly their library pins, which rustup installs the first time
+they run.
 An exception to one is
 `#[cfg_attr(dylint_lib = "standard_lints", expect(<lint>, reason = "..."))]`,
 which `budget.toml` counts like any `#[expect]`. After changing the library's
