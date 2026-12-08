@@ -2,11 +2,7 @@
 
 use std::{
     collections::HashMap,
-    sync::{
-        Arc,
-        atomic::{AtomicU64, Ordering},
-        mpsc,
-    },
+    sync::{Arc, mpsc},
 };
 
 use anyhow::Context as _;
@@ -101,6 +97,20 @@ impl<'a> EditorRenderContext<'a> {
     #[must_use]
     pub fn delta_time(&self) -> f64 {
         self.delta_time
+    }
+
+    /// Returns the context editor UI capabilities draw with this frame.
+    fn ui_context(
+        &self,
+        commands: &EditorCommandSender,
+        universe: &'a Universe,
+    ) -> EditorUiContext<'a> {
+        EditorUiContext {
+            delta_time: self.delta_time,
+            commands: commands.clone(),
+            handle: self.handle,
+            universe,
+        }
     }
 }
 
@@ -311,8 +321,6 @@ impl EditorStyle {
 #[derive(Clone)]
 pub struct EditorServices {
     state: Arc<Mutex<EditorServicesState>>,
-    next_window_id: Arc<AtomicU64>,
-    next_menu_id: Arc<AtomicU64>,
 }
 
 impl EditorServices {
@@ -321,8 +329,6 @@ impl EditorServices {
     pub fn new() -> Self {
         Self {
             state: Arc::new(Mutex::new(EditorServicesState::new())),
-            next_window_id: Arc::new(AtomicU64::new(0)),
-            next_menu_id: Arc::new(AtomicU64::new(0)),
         }
     }
 
@@ -333,8 +339,9 @@ impl EditorServices {
     {
         let descriptor = window.descriptor();
         let default_open = descriptor.default_open;
-        let id = EditorWindowId(self.next_window_id.fetch_add(1, Ordering::Relaxed));
         let mut state = self.state.lock();
+        let id = EditorWindowId(state.next_window_id);
+        state.next_window_id = state.next_window_id.wrapping_add(1);
         state.windows.push(RegisteredWindow {
             id,
             descriptor,
@@ -387,8 +394,10 @@ impl EditorServices {
         M: EditorMenu,
     {
         let descriptor = menu.descriptor();
-        let id = EditorMenuId(self.next_menu_id.fetch_add(1, Ordering::Relaxed));
-        self.state.lock().menus.push(RegisteredMenu {
+        let mut state = self.state.lock();
+        let id = EditorMenuId(state.next_menu_id);
+        state.next_menu_id = state.next_menu_id.wrapping_add(1);
+        state.menus.push(RegisteredMenu {
             id,
             title: descriptor.title,
             menu: Arc::new(Mutex::new(Box::new(menu))),
@@ -601,13 +610,8 @@ impl EditorServices {
             return Ok(());
         }
 
-        let mut menu_context = EditorMenuContext::new(windows, (*editor_commands).clone());
-        let mut context = EditorUiContext {
-            delta_time: context.delta_time(),
-            commands: (*editor_commands).clone(),
-            handle: context.handle,
-            universe,
-        };
+        let mut menu_context = EditorMenuContext::new(windows, editor_commands.clone());
+        let mut context = context.ui_context(editor_commands, universe);
 
         let mut result = Ok(());
         egui::Panel::top("dirk_editor_menu_bar").show(ui, |ui| {
@@ -643,12 +647,7 @@ impl EditorServices {
         universe: &Universe,
     ) -> anyhow::Result<()> {
         let mut result = Ok(());
-        let mut ui_context = EditorUiContext {
-            delta_time: context.delta_time(),
-            commands: (*editor_commands).clone(),
-            handle: context.handle,
-            universe,
-        };
+        let mut ui_context = context.ui_context(editor_commands, universe);
         let mut tab_viewer = EditorDockTabViewer {
             windows,
             closed_windows,
@@ -675,10 +674,12 @@ impl Default for EditorServices {
 
 struct EditorServicesState {
     windows: Vec<RegisteredWindow>,
+    next_window_id: u64,
     window_states: HashMap<EditorWindowId, WindowState>,
     dock_state: DockState<EditorWindowId>,
     dock_layout_bootstrapped: bool,
     menus: Vec<RegisteredMenu>,
+    next_menu_id: u64,
     styles: Vec<EditorStyle>,
 }
 
@@ -686,10 +687,12 @@ impl EditorServicesState {
     fn new() -> Self {
         Self {
             windows: Vec::new(),
+            next_window_id: 0,
             window_states: HashMap::new(),
             dock_state: DockState::new(Vec::new()),
             dock_layout_bootstrapped: false,
             menus: Vec::new(),
+            next_menu_id: 0,
             styles: Vec::new(),
         }
     }
@@ -823,20 +826,22 @@ impl EditorServicesState {
     }
 
     fn insert_window_tab(&mut self, id: EditorWindowId) {
-        if self.dock_contains_window(id) || !self.window_exists(id) {
+        if self.dock_contains_window(id) {
             return;
         }
+        let Some(category) = self
+            .window_descriptor(id)
+            .map(|descriptor| descriptor.category.clone())
+        else {
+            return;
+        };
 
         if !self.main_surface_has_tabs() {
             self.dock_state.push_to_first_leaf(id);
             return;
         }
 
-        if let Some(descriptor) = self.window_descriptor(id) {
-            self.insert_near_category(id, &descriptor.category.clone());
-        } else {
-            self.dock_state.push_to_focused_leaf(id);
-        }
+        self.insert_near_category(id, &category);
     }
 
     /// Returns whether the main dock surface holds any tab.
@@ -907,6 +912,7 @@ impl EditorServicesState {
             .is_some_and(|descriptor| descriptor.category == category)
     }
 
+    #[cfg(test)]
     fn window_exists(&self, id: EditorWindowId) -> bool {
         self.windows.iter().any(|window| window.id == id)
     }
@@ -1006,7 +1012,7 @@ impl EditorRuntime {
         Ok(())
     }
 
-    pub(crate) fn tick(&mut self, delta_time: f64, engine: &EngineHandle) -> crate::Result<()> {
+    pub(crate) fn tick(&mut self, delta_time: f64, engine: &EngineHandle) -> Result<()> {
         for subsystem in &mut self.subsystems {
             let name = subsystem.name();
             subsystem
@@ -1016,7 +1022,7 @@ impl EditorRuntime {
         Ok(())
     }
 
-    pub(crate) fn shutdown(&mut self, engine: &EngineHandle) -> crate::Result<()> {
+    pub(crate) fn shutdown(&mut self, engine: &EngineHandle) -> Result<()> {
         let mut first_error = None;
         while let Some(mut subsystem) = self.subsystems.pop() {
             let name = subsystem.name();
@@ -1088,7 +1094,5 @@ where
 }
 
 pub(crate) type EditorSubsystemFactory = Box<
-    dyn FnOnce(&mut EditorBuildContext<'_>) -> crate::Result<Box<dyn EditorSubsystem>>
-        + Send
-        + 'static,
+    dyn FnOnce(&mut EditorBuildContext<'_>) -> Result<Box<dyn EditorSubsystem>> + Send + 'static,
 >;
