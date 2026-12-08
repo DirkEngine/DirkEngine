@@ -244,7 +244,7 @@ impl Engine {
         self.lifecycle = EngineLifecycle::Starting;
         self.state.set_status(EngineStatus::Starting);
 
-        let result = (|| {
+        let result: Result<()> = (|| {
             for subsystem in &mut self.subsystems {
                 subsystem
                     .start(&self.handle)
@@ -263,7 +263,7 @@ impl Engine {
             self.lifecycle = EngineLifecycle::Failed;
             // The typed error goes to the caller; keep a report of it so
             // `take_error` observes the failure like any other terminal error.
-            self.request_exit(Some(error_report(err)));
+            self.request_exit(Some(err.report()));
             return result;
         }
 
@@ -458,13 +458,6 @@ impl Engine {
         self.last_tick = current_time;
         delta_time
     }
-}
-
-/// Builds an owned report of `err`: its message followed by each cause in its
-/// chain, as [`ErrorChain`](dirk_utils::ErrorChain) writes them, so a cause
-/// the message already displays after `: ` is not repeated.
-fn error_report(err: &Error) -> anyhow::Error {
-    anyhow::Error::msg(dirk_utils::ErrorChain(err).to_string())
 }
 
 impl Drop for Engine {

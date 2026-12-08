@@ -150,3 +150,13 @@ pub enum Error {
     #[error("engine failed while shutting down: {0}")]
     ShutdownFailed(#[source] anyhow::Error),
 }
+
+impl Error {
+    /// Builds an owned report of this error: its message followed by each
+    /// cause in its chain, as [`ErrorChain`](dirk_utils::ErrorChain) writes
+    /// them, so a cause the message already displays after `: ` is not
+    /// repeated.
+    pub(crate) fn report(&self) -> anyhow::Error {
+        anyhow::Error::msg(dirk_utils::ErrorChain(self).to_string())
+    }
+}

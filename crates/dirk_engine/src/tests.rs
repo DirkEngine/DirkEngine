@@ -742,7 +742,7 @@ fn startup_error_report_keeps_nested_causes() {
         source: anyhow::anyhow!("root cause").context("outer context"),
     };
     assert_eq!(
-        crate::error_report(&err).to_string(),
+        err.report().to_string(),
         "subsystem nested failed start: outer context: root cause"
     );
 }
