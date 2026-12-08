@@ -43,6 +43,9 @@ pub(crate) enum Cause {
     /// A window's native handles could not be read.
     #[error("window handle")]
     Window(#[from] raw_window_handle::HandleError),
+    /// A name passed to Vulkan held a NUL byte.
+    #[error("object name")]
+    Nul(#[from] std::ffi::NulError),
 }
 
 impl Cause {
@@ -51,7 +54,11 @@ impl Cause {
     pub(crate) const fn is_unavailable(&self) -> bool {
         match self {
             Self::Loading(_) | Self::Result(vk::Result::ERROR_INCOMPATIBLE_DRIVER) => true,
-            Self::Result(_) | Self::Allocation(_) | Self::Spirv(_) | Self::Window(_) => false,
+            Self::Result(_)
+            | Self::Allocation(_)
+            | Self::Spirv(_)
+            | Self::Window(_)
+            | Self::Nul(_) => false,
         }
     }
 }
@@ -69,18 +76,6 @@ impl<T> Check<T> for ash::prelude::VkResult<T> {
             result => Error::native(operation, result),
         })
     }
-}
-
-/// Implements `is_from` for native objects holding their device.
-macro_rules! device_children {
-    ($($object:ty),+) => {$(
-        impl $object {
-            /// Whether this object was created from `device`.
-            pub(crate) fn is_from(&self, device: &Device) -> bool {
-                std::ptr::eq(&*self.device, device)
-            }
-        }
-    )+};
 }
 
 device_children!(Buffer, Image, ShaderModule, GraphicsPipeline, Swapchain);
