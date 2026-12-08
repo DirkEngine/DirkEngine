@@ -23,6 +23,7 @@ dirk_events.workspace = true
 dirk_engine.workspace = true
 dirk_threads.workspace = true
 dirk_universe.workspace = true
+dirk_utils.workspace = true
 
 gltf.workspace = true
 

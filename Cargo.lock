@@ -593,6 +593,7 @@ dependencies = [
  "dirk_events",
  "dirk_threads",
  "dirk_universe",
+ "dirk_utils",
  "gltf",
  "parking_lot",
  "serde",
