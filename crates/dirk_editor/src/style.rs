@@ -79,7 +79,7 @@ impl From<EditorPalette> for EditorStyle {
         Self::new(move |ctx| {
             ctx.set_theme(egui::Theme::Dark);
 
-            let style = editor_egui_style(palette);
+            let style = palette.egui_style();
 
             ctx.set_style_of(egui::Theme::Dark, style.clone());
             ctx.set_style_of(egui::Theme::Light, style);
@@ -87,18 +87,86 @@ impl From<EditorPalette> for EditorStyle {
     }
 }
 
-impl From<&EditorPalette> for EditorStyle {
-    fn from(palette: &EditorPalette) -> Self {
-        Self::from(*palette)
+impl EditorPalette {
+    /// Returns the compact egui style in this palette's colors.
+    fn egui_style(self) -> egui::Style {
+        let mut style = egui::Style::default();
+        apply_compact_spacing(&mut style.spacing);
+        apply_compact_text_styles(&mut style.text_styles);
+        style.visuals = self.visuals();
+        style
     }
-}
 
-fn editor_egui_style(palette: EditorPalette) -> egui::Style {
-    let mut style = egui::Style::default();
-    apply_compact_spacing(&mut style.spacing);
-    apply_compact_text_styles(&mut style.text_styles);
-    style.visuals = editor_visuals(palette);
-    style
+    /// Returns egui's dark visuals recolored with this palette.
+    fn visuals(self) -> egui::Visuals {
+        let mut visuals = egui::Visuals::dark();
+        visuals.override_text_color = Some(self.text);
+        visuals.window_fill = self.surface;
+        visuals.panel_fill = self.background;
+        visuals.window_stroke = egui::Stroke::new(1.0_f32, self.stroke_subtle);
+        visuals.window_corner_radius = egui::CornerRadius::same(2);
+        visuals.menu_corner_radius = egui::CornerRadius::same(2);
+        visuals.window_shadow = egui::Shadow {
+            offset: [0, 3],
+            blur: 8,
+            spread: 0,
+            color: egui::Color32::from_black_alpha(95),
+        };
+        visuals.popup_shadow = egui::Shadow {
+            offset: [0, 2],
+            blur: 6,
+            spread: 0,
+            color: egui::Color32::from_black_alpha(90),
+        };
+        visuals.faint_bg_color = self.panel_alt;
+        visuals.extreme_bg_color = self.background;
+        visuals.text_edit_bg_color = Some(self.panel);
+        visuals.code_bg_color = self.panel_alt;
+        visuals.selection.bg_fill = self.selection;
+        visuals.selection.stroke = egui::Stroke::new(1.0_f32, self.text_bright);
+        visuals.hyperlink_color = self.accent_hovered;
+        visuals.warn_fg_color = self.warn;
+        visuals.error_fg_color = self.error;
+        visuals.weak_text_color = Some(self.text_muted);
+        visuals.striped = true;
+        visuals.slider_trailing_fill = true;
+        visuals.button_frame = true;
+        visuals.collapsing_header_frame = false;
+        visuals.indent_has_left_vline = true;
+        visuals.handle_shape = egui::style::HandleShape::Rect { aspect_ratio: 0.6 };
+        self.apply_widget_visuals(&mut visuals.widgets);
+        visuals
+    }
+
+    /// Recolors each interaction state of `widgets` with this palette.
+    fn apply_widget_visuals(self, widgets: &mut egui::style::Widgets) {
+        widgets.noninteractive = widget_visuals(
+            self.panel,
+            self.surface,
+            self.stroke_subtle,
+            self.text_muted,
+        );
+        widgets.inactive =
+            widget_visuals(self.control, self.control, self.stroke_subtle, self.text);
+        widgets.hovered = widget_visuals(
+            self.control_hovered,
+            self.control_hovered,
+            self.stroke_strong,
+            self.text_bright,
+        );
+        widgets.active = widget_visuals(
+            self.control_active,
+            self.control_active,
+            self.accent,
+            self.text_bright,
+        );
+        widgets.open = widget_visuals(
+            self.surface_high,
+            self.surface_high,
+            self.accent,
+            self.text_bright,
+        );
+    }
 }
 
 fn apply_compact_spacing(spacing: &mut egui::style::Spacing) {
@@ -144,79 +212,6 @@ fn apply_compact_text_styles(
     text_styles.insert(
         egui::TextStyle::Heading,
         egui::FontId::new(15.0, egui::FontFamily::Proportional),
-    );
-}
-
-fn editor_visuals(palette: EditorPalette) -> egui::Visuals {
-    let mut visuals = egui::Visuals::dark();
-    visuals.override_text_color = Some(palette.text);
-    visuals.window_fill = palette.surface;
-    visuals.panel_fill = palette.background;
-    visuals.window_stroke = egui::Stroke::new(1.0_f32, palette.stroke_subtle);
-    visuals.window_corner_radius = egui::CornerRadius::same(2);
-    visuals.menu_corner_radius = egui::CornerRadius::same(2);
-    visuals.window_shadow = egui::Shadow {
-        offset: [0, 3],
-        blur: 8,
-        spread: 0,
-        color: egui::Color32::from_black_alpha(95),
-    };
-    visuals.popup_shadow = egui::Shadow {
-        offset: [0, 2],
-        blur: 6,
-        spread: 0,
-        color: egui::Color32::from_black_alpha(90),
-    };
-    visuals.faint_bg_color = palette.panel_alt;
-    visuals.extreme_bg_color = palette.background;
-    visuals.text_edit_bg_color = Some(palette.panel);
-    visuals.code_bg_color = palette.panel_alt;
-    visuals.selection.bg_fill = palette.selection;
-    visuals.selection.stroke = egui::Stroke::new(1.0_f32, palette.text_bright);
-    visuals.hyperlink_color = palette.accent_hovered;
-    visuals.warn_fg_color = palette.warn;
-    visuals.error_fg_color = palette.error;
-    visuals.weak_text_color = Some(palette.text_muted);
-    visuals.striped = true;
-    visuals.slider_trailing_fill = true;
-    visuals.button_frame = true;
-    visuals.collapsing_header_frame = false;
-    visuals.indent_has_left_vline = true;
-    visuals.handle_shape = egui::style::HandleShape::Rect { aspect_ratio: 0.6 };
-    apply_widget_visuals(&mut visuals.widgets, palette);
-    visuals
-}
-
-fn apply_widget_visuals(widgets: &mut egui::style::Widgets, palette: EditorPalette) {
-    widgets.noninteractive = widget_visuals(
-        palette.panel,
-        palette.surface,
-        palette.stroke_subtle,
-        palette.text_muted,
-    );
-    widgets.inactive = widget_visuals(
-        palette.control,
-        palette.control,
-        palette.stroke_subtle,
-        palette.text,
-    );
-    widgets.hovered = widget_visuals(
-        palette.control_hovered,
-        palette.control_hovered,
-        palette.stroke_strong,
-        palette.text_bright,
-    );
-    widgets.active = widget_visuals(
-        palette.control_active,
-        palette.control_active,
-        palette.accent,
-        palette.text_bright,
-    );
-    widgets.open = widget_visuals(
-        palette.surface_high,
-        palette.surface_high,
-        palette.accent,
-        palette.text_bright,
     );
 }
 
