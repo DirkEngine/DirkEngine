@@ -55,6 +55,6 @@ workspace both with every feature and with none.
 
 Platform-specific code uses the `platform_windows`, `platform_linux`,
 `platform_macos`, `platform_android` and `platform_ios` cfgs, which
-`.cargo/config.toml` sets for the target's operating system. A crate that
-uses them declares them by calling `dirk_build::configure_platform` from its
-build script.
+`.cargo/config.toml` sets for the target's operating system. The root
+`Cargo.toml` declares them for every crate, in the `unexpected_cfgs` lint of
+`[workspace.lints.rust]`.

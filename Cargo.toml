@@ -86,8 +86,12 @@ sourceorigin-standard = "0.1.3"
 # `just lint` denies it; the modules `standard.toml` lists expect it.
 unsafe_code = "warn"
 missing_docs = "warn"
-# rust-gpu compiles the shaders (`dirk_shaders_gpu`) for the `spirv` target_arch.
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_arch, values("spirv"))'] }
+# rust-gpu compiles the shaders (`dirk_shaders_gpu`) for the `spirv` target_arch,
+# and `.cargo/config.toml` sets a `platform_*` cfg for the target's OS.
+unexpected_cfgs = { level = "warn", check-cfg = [
+    'cfg(target_arch, values("spirv"))',
+    'cfg(platform_windows, platform_linux, platform_macos, platform_android, platform_ios)',
+] }
 
 # Every Clippy warning fails CI: `just lint` runs Clippy with `-D warnings`.
 # The groups sit at priority -1 so the single lints below can override them.
