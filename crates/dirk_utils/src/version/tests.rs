@@ -2,7 +2,8 @@ use super::*;
 
 // -- Construction & accessors --
 
-/// major/minor: 10 bits → max 1023 ; patch: 12 bits → max 4095
+/// The last row is the largest version: major/minor: 10 bits → max 1023 ;
+/// patch: 12 bits → max 4095
 #[test]
 fn fields_roundtrip() {
     for (version, fields) in [
@@ -33,7 +34,7 @@ fn patch_overflow_panics() {
 // -- Bumping --
 
 #[test]
-fn bump_increments_one_field_and_resets_lower_ones() {
+fn bump_increments_one_field_or_returns_none_at_its_limit() {
     for (row, (bumped, expected)) in [
         (
             Version::new(1, 5, 3).bump_major(),

@@ -17,6 +17,13 @@ const PATCH_LIMIT: u32 = 1 << 12;
 const MINOR_SHIFT: u32 = PATCH_LIMIT.trailing_zeros();
 /// Where the major field starts, above the minor field.
 const MAJOR_SHIFT: u32 = MINOR_SHIFT + MINOR_LIMIT.trailing_zeros();
+const _: () = assert!(
+    MAJOR_LIMIT.is_power_of_two()
+        && MINOR_LIMIT.is_power_of_two()
+        && PATCH_LIMIT.is_power_of_two()
+        && MAJOR_SHIFT + MAJOR_LIMIT.trailing_zeros() == u32::BITS,
+    "the version fields must be powers of two that fill a u32"
+);
 
 impl Default for Version {
     fn default() -> Self {
