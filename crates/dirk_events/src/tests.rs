@@ -97,6 +97,30 @@ struct NamedStructStaticMessage {
     _payload: String,
 }
 
+/// Named fields with a precision spec.
+#[derive(Debug, Clone, Event)]
+#[event("mouse moved to ({x:.1}, {y:.1})")]
+struct NamedStructPrecision {
+    x: f64,
+    y: f64,
+}
+
+/// Named fields whose fill characters look like format braces.
+#[derive(Clone, Event)]
+#[event("{x:}>5}|{x:{<5}|{x:🦀^5}")]
+struct NamedStructFill {
+    x: u32,
+}
+
+/// Named fields captured as width and precision under Unicode names.
+#[derive(Clone, Event)]
+#[event("{x:>é2$.é3$}")]
+struct NamedStructUnicodeCaptures {
+    x: f64,
+    é2: usize,
+    é3: usize,
+}
+
 // ── 1.3  Unnamed-field struct ─────────────────────────────────────────────
 
 /// No attribute → `{self:?}`.
@@ -126,6 +150,11 @@ struct UnnamedStructStatic(u8, u8);
 #[derive(Debug, Clone, Event)]
 #[event("literal {{0}}, debug={0:?}, rounded={1:.2}")]
 struct UnnamedStructFormatting(u32, f32);
+
+/// Unnamed fields whose fill characters look like format braces.
+#[derive(Clone, Event)]
+#[event("{0:}>5}|{0:{<5}|{0:🦀^5}")]
+struct UnnamedStructFill(u32);
 
 // ── 1.4  Unit enum ────────────────────────────────────────────────────────
 
@@ -195,6 +224,7 @@ enum MixedEnum {
 enum NoAttrEnum {
     Alpha,
     Beta(i32),
+    Gamma { label: String },
 }
 
 // can't really be tested as it doesn't have any fields.
@@ -212,224 +242,122 @@ enum EmptyEnum {}
 // =========================================================================
 
 mod macro_debug_output {
+    use std::fmt::Debug;
+
     use super::*;
 
-    // ── Unit structs ─────────────────────────────────────────────────────
-
-    #[test]
-    fn unit_struct_default_uses_debug_repr() {
-        let e = UnitStructDefault;
-        // The default branch produces `format!("{self:?}")`.
-        assert_eq!(e.debug(), format!("{UnitStructDefault:?}"));
+    /// Returns `event`'s `debug()` paired with its `Debug` representation.
+    fn with_debug_repr(event: &(impl Event + Debug)) -> (String, String) {
+        (event.debug(), format!("{event:?}"))
     }
 
     #[test]
-    fn unit_struct_with_attr_returns_literal() {
-        assert_eq!(UnitStructWithAttr.debug(), "unit-struct-event");
-    }
-
-    // ── Named-field structs ───────────────────────────────────────────────
-
-    #[test]
-    fn named_struct_default_uses_debug_repr() {
-        let e = NamedStructDefault { x: 3, y: 7 };
-        assert_eq!(e.debug(), format!("{e:?}"));
-    }
-
-    #[test]
-    fn named_struct_all_fields_interpolated() {
-        let e = NamedStructAllFields { x: 10, y: -5 };
-        assert_eq!(e.debug(), "moved to (10, -5)");
-    }
-
-    #[test]
-    fn named_struct_partial_fields_only_referenced_one() {
-        let e = NamedStructPartialFields { x: 42, _y: 99 };
-        assert_eq!(e.debug(), "x only: 42");
-    }
-
-    #[test]
-    fn named_struct_static_message_ignores_fields() {
-        let e = NamedStructStaticMessage {
-            _payload: "ignored".into(),
-        };
-        assert_eq!(e.debug(), "something happened");
-    }
-
-    // ── Unnamed-field structs ─────────────────────────────────────────────
-
-    #[test]
-    fn unnamed_struct_default_uses_debug_repr() {
-        let e = UnnamedStructDefault(7, "hello".into());
-        assert_eq!(e.debug(), format!("{e:?}"));
-    }
-
-    #[test]
-    fn unnamed_struct_all_fields_interpolated() {
-        let e = UnnamedStructAllFields(404, "not found".into());
-        assert_eq!(e.debug(), "code=404 label=not found");
-    }
-
-    #[test]
-    fn unnamed_struct_first_field_only() {
-        let e = UnnamedStructFirstOnly(1, "ignored".into(), 3.5);
-        assert_eq!(e.debug(), "first=1");
-    }
-
-    #[test]
-    fn unnamed_struct_last_field_only() {
-        // Only {2} is referenced; _0 and _1 are not bound.
-        let e = UnnamedStructLastOnly(0, "skip".into(), 2.72);
-        assert!(e.debug().contains("2.72"));
-    }
-
-    #[test]
-    fn unnamed_struct_static_ignores_all_fields() {
-        let e = UnnamedStructStatic(1, 2);
-        assert_eq!(e.debug(), "unnamed static");
-    }
-
-    #[test]
-    fn unnamed_struct_preserves_escaped_braces_and_specs() {
-        let e = UnnamedStructFormatting(12, 1.234);
-        assert_eq!(e.debug(), "literal {0}, debug=12, rounded=1.23");
-    }
-
-    #[test]
-    fn event_formats_preserve_fill_characters() {
-        #[derive(Clone, Event)]
-        #[event("{x:}>5}|{x:{<5}|{x:🦀^5}")]
-        struct Named {
-            x: u32,
+    fn event_attribute_formats_the_message() {
+        let cases = [
+            (UnitStructWithAttr.debug(), "unit-struct-event"),
+            (
+                NamedStructAllFields { x: 10, y: -5 }.debug(),
+                "moved to (10, -5)",
+            ),
+            (
+                NamedStructPartialFields { x: 42, _y: 99 }.debug(),
+                "x only: 42",
+            ),
+            (
+                NamedStructStaticMessage {
+                    _payload: "ignored".into(),
+                }
+                .debug(),
+                "something happened",
+            ),
+            (
+                NamedStructPrecision { x: 12.34, y: 45.64 }.debug(),
+                "mouse moved to (12.3, 45.6)",
+            ),
+            (NamedStructFill { x: 7 }.debug(), "}}}}7|7{{{{|🦀🦀7🦀🦀"),
+            (
+                NamedStructUnicodeCaptures {
+                    x: 1.234,
+                    é2: 6,
+                    é3: 2,
+                }
+                .debug(),
+                "  1.23",
+            ),
+            (
+                UnnamedStructAllFields(404, "not found".into()).debug(),
+                "code=404 label=not found",
+            ),
+            (
+                UnnamedStructFirstOnly(1, "ignored".into(), 3.5).debug(),
+                "first=1",
+            ),
+            (
+                UnnamedStructLastOnly(0, "skip".into(), 2.72).debug(),
+                "last=2.72",
+            ),
+            (UnnamedStructStatic(1, 2).debug(), "unnamed static"),
+            (
+                UnnamedStructFormatting(12, 1.234).debug(),
+                "literal {0}, debug=12, rounded=1.23",
+            ),
+            (UnnamedStructFill(7).debug(), "}}}}7|7{{{{|🦀🦀7🦀🦀"),
+            (UnitEnum::Alpha.debug(), "alpha occurred"),
+            (UnitEnum::Beta.debug(), "beta occurred"),
+            (
+                NamedEnum::Resized {
+                    width: 1920,
+                    height: 1080,
+                }
+                .debug(),
+                "resized to 1920×1080",
+            ),
+            (
+                NamedEnum::Moved {
+                    x: 1.0,
+                    y: 2.5,
+                    _z: 0.0,
+                }
+                .debug(),
+                "moved to (1, 2.5)",
+            ),
+            (NamedEnum::Reset { _dummy: true }.debug(), "reset"),
+            (UnnamedEnum::Single(99).debug(), "single=99"),
+            (
+                UnnamedEnum::Pair("hello".into(), "world".into()).debug(),
+                "pair: hello / world",
+            ),
+            (UnnamedEnum::Head(7, 255).debug(), "head=7"),
+            (MixedEnum::Unit.debug(), "just a unit"),
+            (
+                MixedEnum::Named { id: 1_234_567_890 }.debug(),
+                "named: id=1234567890",
+            ),
+            (
+                MixedEnum::Unnamed("payload".into()).debug(),
+                "unnamed: payload",
+            ),
+        ];
+        for (actual, expected) in cases {
+            assert_eq!(actual, expected);
         }
-
-        #[derive(Clone, Event)]
-        #[event("{0:}>5}|{0:{<5}|{0:🦀^5}")]
-        struct Tuple(u32);
-
-        let expected = "}}}}7|7{{{{|🦀🦀7🦀🦀";
-        assert_eq!(Named { x: 7 }.debug(), expected);
-        assert_eq!(Tuple(7).debug(), expected);
     }
 
     #[test]
-    fn event_formats_accept_unicode_width_and_precision_captures() {
-        #[derive(Clone, Event)]
-        #[event("{x:>é2$.é3$}")]
-        struct Named {
-            x: f64,
-            é2: usize,
-            é3: usize,
+    fn missing_attribute_falls_back_to_debug_repr() {
+        let cases = [
+            with_debug_repr(&UnitStructDefault),
+            with_debug_repr(&NamedStructDefault { x: 3, y: 7 }),
+            with_debug_repr(&UnnamedStructDefault(7, "hello".into())),
+            with_debug_repr(&UnitEnumDefault::Foo),
+            with_debug_repr(&UnitEnumDefault::Bar),
+            with_debug_repr(&NoAttrEnum::Alpha),
+            with_debug_repr(&NoAttrEnum::Beta(42)),
+            with_debug_repr(&NoAttrEnum::Gamma { label: "hi".into() }),
+        ];
+        for (actual, expected) in cases {
+            assert_eq!(actual, expected);
         }
-
-        assert_eq!(
-            Named {
-                x: 1.234,
-                é2: 6,
-                é3: 2,
-            }
-            .debug(),
-            "  1.23"
-        );
-    }
-
-    // ── Unit enum ─────────────────────────────────────────────────────────
-
-    #[test]
-    fn unit_enum_each_variant_returns_its_message() {
-        assert_eq!(UnitEnum::Alpha.debug(), "alpha occurred");
-        assert_eq!(UnitEnum::Beta.debug(), "beta occurred");
-    }
-
-    #[test]
-    fn unit_enum_default_uses_debug_repr() {
-        assert_eq!(
-            UnitEnumDefault::Foo.debug(),
-            format!("{:?}", UnitEnumDefault::Foo)
-        );
-        assert_eq!(
-            UnitEnumDefault::Bar.debug(),
-            format!("{:?}", UnitEnumDefault::Bar)
-        );
-    }
-
-    // ── Named-field enum ──────────────────────────────────────────────────
-
-    #[test]
-    fn named_enum_resized_interpolates_both_fields() {
-        let e = NamedEnum::Resized {
-            width: 1920,
-            height: 1080,
-        };
-        assert_eq!(e.debug(), "resized to 1920×1080");
-    }
-
-    #[test]
-    fn named_enum_moved_interpolates_two_of_three_fields() {
-        let e = NamedEnum::Moved {
-            x: 1.0,
-            y: 2.5,
-            _z: 0.0,
-        };
-        assert_eq!(e.debug(), "moved to (1, 2.5)");
-    }
-
-    #[test]
-    fn named_enum_reset_static_message() {
-        let e = NamedEnum::Reset { _dummy: true };
-        assert_eq!(e.debug(), "reset");
-    }
-
-    // ── Unnamed-field enum ────────────────────────────────────────────────
-
-    #[test]
-    fn unnamed_enum_single_field() {
-        assert_eq!(UnnamedEnum::Single(99).debug(), "single=99");
-    }
-
-    #[test]
-    fn unnamed_enum_pair_both_fields() {
-        let e = UnnamedEnum::Pair("hello".into(), "world".into());
-        assert_eq!(e.debug(), "pair: hello / world");
-    }
-
-    #[test]
-    fn unnamed_enum_head_first_field_only() {
-        let e = UnnamedEnum::Head(7, 255);
-        assert_eq!(e.debug(), "head=7");
-    }
-
-    // ── Mixed enum ────────────────────────────────────────────────────────
-
-    #[test]
-    fn mixed_enum_unit_variant() {
-        assert_eq!(MixedEnum::Unit.debug(), "just a unit");
-    }
-
-    #[test]
-    fn mixed_enum_named_variant() {
-        let e = MixedEnum::Named { id: 1_234_567_890 };
-        assert_eq!(e.debug(), "named: id=1234567890");
-    }
-
-    #[test]
-    fn mixed_enum_unnamed_variant() {
-        let e = MixedEnum::Unnamed("payload".into());
-        assert_eq!(e.debug(), "unnamed: payload");
-    }
-
-    // ── Enum without any attributes ───────────────────────────────────────
-
-    #[test]
-    fn no_attr_enum_falls_back_to_debug() {
-        assert_eq!(
-            NoAttrEnum::Alpha.debug(),
-            format!("{:?}", NoAttrEnum::Alpha)
-        );
-        assert_eq!(
-            NoAttrEnum::Beta(42).debug(),
-            format!("{:?}", NoAttrEnum::Beta(42))
-        );
     }
 }
 
@@ -458,49 +386,7 @@ mod event_manager {
     #[event("label={0}")]
     struct LabelEvent(String);
 
-    // ── 3.1  Basic round-trip ─────────────────────────────────────────────
-
-    #[test]
-    fn single_event_reaches_single_subscriber() {
-        let workers = WorkerPool::new("test");
-        let mgr = EventManager::new(workers);
-        let dispatcher: Dispatcher<CounterEvent> = mgr.register();
-        let mut consumer: Consumer<CounterEvent> = mgr.subscribe();
-
-        dispatcher.dispatch(CounterEvent(1));
-
-        let events = collect(&mut consumer, 1);
-        assert_eq!(events.len(), 1);
-        assert_eq!(events[0].0, 1);
-    }
-
-    #[test]
-    fn multiple_events_all_reach_subscriber() {
-        let workers = WorkerPool::new("test");
-        let mgr = EventManager::new(workers);
-        let dispatcher = mgr.register::<CounterEvent>();
-        let mut consumer = mgr.subscribe::<CounterEvent>();
-
-        for i in 0..5 {
-            dispatcher.dispatch(CounterEvent(i));
-        }
-
-        let values: Vec<u32> = collect(&mut consumer, 5).into_iter().map(|e| e.0).collect();
-        assert_eq!(values, vec![0, 1, 2, 3, 4]);
-    }
-
-    // ── 3.2  Async routing ────────────────────────────────────────────────
-
-    #[test]
-    fn events_are_delivered_without_explicit_flush() {
-        let workers = WorkerPool::new("test");
-        let mgr = EventManager::new(workers);
-        let dispatcher = mgr.register::<CounterEvent>();
-        let mut consumer = mgr.subscribe::<CounterEvent>();
-
-        dispatcher.dispatch(CounterEvent(42));
-        assert_eq!(wait_for(&mut consumer).0, 42);
-    }
+    // ── 3.1  Async routing ────────────────────────────────────────────────
 
     #[test]
     fn successive_dispatches_reach_consumer() {
@@ -523,55 +409,33 @@ mod event_manager {
         assert_eq!(second[0].0, 2);
     }
 
+    // ── 3.2  Fan-out: multiple subscribers ────────────────────────────────
+
+    /// Producer fires many events; multiple consumers should each receive all of them.
     #[test]
-    fn no_events_means_empty_consumer() {
-        let workers = WorkerPool::new("test");
-        let mgr = EventManager::new(workers);
-        let _dispatcher = mgr.register::<CounterEvent>();
-        let mut consumer = mgr.subscribe::<CounterEvent>();
+    fn fan_out_to_many_consumers() {
+        const N: u32 = 500;
 
-        assert!(collect(&mut consumer, 0).is_empty());
-    }
-
-    // ── 3.3  Fan-out: multiple subscribers ────────────────────────────────
-
-    #[test]
-    fn single_event_reaches_all_subscribers() {
         let workers = WorkerPool::new("test");
         let mgr = EventManager::new(workers);
         let dispatcher = mgr.register::<CounterEvent>();
-        let mut c1 = mgr.subscribe::<CounterEvent>();
-        let mut c2 = mgr.subscribe::<CounterEvent>();
-        let mut c3 = mgr.subscribe::<CounterEvent>();
 
-        dispatcher.dispatch(CounterEvent(99));
+        let mut consumers: Vec<Consumer<CounterEvent>> = (0..8).map(|_| mgr.subscribe()).collect();
 
-        for consumer in [&mut c1, &mut c2, &mut c3] {
-            let events = collect(consumer, 1);
-            assert_eq!(events.len(), 1);
-            assert_eq!(events[0].0, 99);
-        }
-    }
-
-    #[test]
-    fn multiple_events_fan_out_to_all_subscribers() {
-        let workers = WorkerPool::new("test");
-        let mgr = EventManager::new(workers);
-        let dispatcher = mgr.register::<CounterEvent>();
-        let mut c1 = mgr.subscribe::<CounterEvent>();
-        let mut c2 = mgr.subscribe::<CounterEvent>();
-
-        for i in 0..3 {
+        for i in 0..N {
             dispatcher.dispatch(CounterEvent(i));
         }
 
-        for consumer in [&mut c1, &mut c2] {
-            let values: Vec<u32> = collect(consumer, 3).into_iter().map(|e| e.0).collect();
-            assert_eq!(values, vec![0, 1, 2]);
+        for consumer in &mut consumers {
+            let values: Vec<u32> = collect(consumer, N as usize)
+                .into_iter()
+                .map(|e| e.0)
+                .collect();
+            assert_eq!(values, (0..N).collect::<Vec<_>>());
         }
     }
 
-    // ── 3.4  Type isolation ───────────────────────────────────────────────
+    // ── 3.3  Type isolation ───────────────────────────────────────────────
 
     #[test]
     fn subscribers_only_receive_their_event_type() {
@@ -595,87 +459,54 @@ mod event_manager {
         assert_eq!(labels[0].0, "hello");
     }
 
-    #[test]
-    fn no_cross_contamination_between_event_types() {
-        let workers = WorkerPool::new("test");
-        let mgr = EventManager::new(workers);
-        let counter_dispatcher = mgr.register::<CounterEvent>();
-        let _label_dispatcher = mgr.register::<LabelEvent>();
-
-        let mut counter_consumer = mgr.subscribe::<CounterEvent>();
-        let mut label_consumer = mgr.subscribe::<LabelEvent>();
-
-        // Only fire a CounterEvent.
-        counter_dispatcher.dispatch(CounterEvent(1));
-
-        assert_eq!(collect(&mut counter_consumer, 1).len(), 1);
-        assert!(collect(&mut label_consumer, 0).is_empty()); // Must not receive anything.
-    }
-
-    // ── 3.5  No subscribers registered ───────────────────────────────────
+    // ── 3.4  No subscribers registered ───────────────────────────────────
 
     #[test]
-    fn dispatching_with_no_subscribers_does_not_panic() {
+    fn dispatching_with_no_subscribers_discards_the_event() {
         let workers = WorkerPool::new("test");
         let mgr = EventManager::new(workers);
         let dispatcher = mgr.register::<CounterEvent>();
 
         dispatcher.dispatch(CounterEvent(0));
-        // Must not panic even though nobody is listening.
+        drop(mgr.subscribe::<CounterEvent>());
+        dispatcher.dispatch(CounterEvent(0));
+        let mut consumer = mgr.subscribe::<CounterEvent>();
+        dispatcher.dispatch(CounterEvent(1));
+
+        // Routing is ordered, so `0` would have arrived before `1`.
+        assert_eq!(wait_for(&mut consumer).0, 1);
     }
 
-    // ── 3.6  Dropped-consumer pruning ────────────────────────────────────
+    // ── 3.5  Dropped-consumer pruning ────────────────────────────────────
 
+    /// Consumers that are dropped are silently pruned; remaining consumers
+    /// and subsequent dispatches must be unaffected.
     #[test]
     fn dropped_consumer_is_pruned_silently() {
         let workers = WorkerPool::new("test");
         let mgr = EventManager::new(workers);
         let dispatcher = mgr.register::<CounterEvent>();
-
         let mut alive = mgr.subscribe::<CounterEvent>();
+
         {
-            let _dead = mgr.subscribe::<CounterEvent>();
-            // `_dead` is dropped here; its receiver is gone.
+            let _dying = mgr.subscribe::<CounterEvent>();
+            dispatcher.dispatch(CounterEvent(1));
+            // `_dying` dropped here.
         }
+        assert_eq!(
+            mgr.topic::<CounterEvent>().state.read().subscribers.len(),
+            1
+        );
 
-        // Subsequent dispatches must not panic.
-        dispatcher.dispatch(CounterEvent(5));
+        // After the dropped consumer is pruned, further dispatches must work fine.
+        dispatcher.dispatch(CounterEvent(2));
 
-        let events = collect(&mut alive, 1);
-        assert_eq!(events.len(), 1);
-        assert_eq!(events[0].0, 5);
+        let events: Vec<u32> = collect(&mut alive, 2).into_iter().map(|e| e.0).collect();
+        // Both events delivered to `alive` (which was never dropped).
+        assert_eq!(events, vec![1, 2]);
     }
 
-    #[test]
-    fn all_consumers_dropped_does_not_panic() {
-        let workers = WorkerPool::new("test");
-        let mgr = EventManager::new(workers);
-        let dispatcher = mgr.register::<CounterEvent>();
-
-        {
-            let _c1 = mgr.subscribe::<CounterEvent>();
-            let _c2 = mgr.subscribe::<CounterEvent>();
-        } // Both dropped here.
-
-        dispatcher.dispatch(CounterEvent(1));
-    }
-
-    // ── 3.7  Dropped Dispatcher ────────────────────────────────────────────
-
-    #[test]
-    fn subscribing_without_dispatcher_gives_empty_consumer() {
-        let workers = WorkerPool::new("test");
-        let mgr = EventManager::new(workers);
-        // Subscribe before any dispatcher is registered for this type.
-        let mut consumer = mgr.subscribe::<CounterEvent>();
-
-        let _dispatcher = mgr.register::<CounterEvent>();
-        // No events dispatched.
-
-        assert!(collect(&mut consumer, 0).is_empty());
-    }
-
-    // ── 3.8  High-volume stress ───────────────────────────────────────────
+    // ── 3.6  High-volume stress ───────────────────────────────────────────
 
     #[test]
     fn high_volume_events_all_delivered() {
@@ -703,34 +534,7 @@ mod event_manager {
         }
     }
 
-    // ── 3.9  Multiple ticks accumulate correctly ──────────────────────────
-
-    #[test]
-    fn events_accumulate_correctly_across_many_ticks() {
-        let workers = WorkerPool::new("test");
-        let mgr = EventManager::new(workers);
-        let dispatcher = mgr.register::<CounterEvent>();
-        let mut consumer = mgr.subscribe::<CounterEvent>();
-
-        let ticks = 10u32;
-        let per_tick = 3u32;
-
-        for tick in 0..ticks {
-            for j in 0..per_tick {
-                dispatcher.dispatch(CounterEvent(tick * per_tick + j));
-            }
-        }
-
-        // Drain everything accumulated.
-        let all: Vec<u32> = collect(&mut consumer, (ticks * per_tick) as usize)
-            .into_iter()
-            .map(|e| e.0)
-            .collect();
-        let expected: Vec<u32> = (0..ticks * per_tick).collect();
-        assert_eq!(all, expected);
-    }
-
-    // ── 3.10  try_consume ─────────────────────────────────────────────────
+    // ── 3.7  try_consume ──────────────────────────────────────────────────
 
     #[test]
     fn try_consume_returns_none_when_empty() {
@@ -773,7 +577,7 @@ mod event_manager {
         assert!(consumer.try_consume().is_none());
     }
 
-    // ── 3.11  Multiple dispatchers for the same type ──────────────────────
+    // ── 3.8  Multiple dispatchers for the same type ───────────────────────
 
     #[test]
     fn dispatchers_for_same_type_share_one_ordered_queue() {
@@ -792,7 +596,28 @@ mod event_manager {
         assert_eq!(values, vec![1, 2, 3]);
     }
 
-    // ── 3.12  Lifetime ────────────────────────────────────────────────────
+    /// Dispatcher is moved to a background thread; the event manager dispatches on the
+    /// main thread. Tests `Send` bounds on Dispatcher and Event.
+    #[test]
+    fn dispatcher_is_send_and_can_be_moved_to_thread() {
+        let workers = WorkerPool::new("test");
+        let mgr = EventManager::new(workers);
+        let dispatcher = mgr.register::<CounterEvent>();
+        let mut consumer = mgr.subscribe::<CounterEvent>();
+
+        let handle = std::thread::spawn(move || {
+            for i in 0..10u32 {
+                dispatcher.dispatch(CounterEvent(i));
+            }
+        });
+
+        handle.join().expect("thread panicked");
+
+        let events = collect(&mut consumer, 10);
+        assert_eq!(events.len(), 10);
+    }
+
+    // ── 3.9  Lifetime ─────────────────────────────────────────────────────
 
     #[test]
     fn consumer_survives_all_dispatchers_being_dropped() {
@@ -906,7 +731,7 @@ mod event_manager {
         });
     }
 
-    // ── 3.13  Routing internals ───────────────────────────────────────────
+    // ── 3.10  Routing internals ───────────────────────────────────────────
 
     #[test]
     fn new_subscriber_is_excluded_from_already_dispatched_event() {
@@ -938,15 +763,19 @@ mod event_manager {
         assert!(late.try_consume().is_none());
     }
 
+    /// The event is zero-sized, which routing must still deliver to every
+    /// subscriber.
     #[test]
     fn routing_clones_event_once_per_extra_subscriber() {
+        static CLONES: AtomicUsize = AtomicUsize::new(0);
+
         #[derive(Debug)]
-        struct TrackedEvent(Arc<AtomicUsize>);
+        struct TrackedEvent;
 
         impl Clone for TrackedEvent {
             fn clone(&self) -> Self {
-                self.0.fetch_add(1, Ordering::Relaxed);
-                Self(Arc::clone(&self.0))
+                CLONES.fetch_add(1, Ordering::Relaxed);
+                Self
             }
         }
 
@@ -960,12 +789,11 @@ mod event_manager {
         let dispatcher = mgr.register::<TrackedEvent>();
         let mut first = mgr.subscribe::<TrackedEvent>();
         let mut second = mgr.subscribe::<TrackedEvent>();
-        let clones = Arc::new(AtomicUsize::new(0));
-        dispatcher.dispatch(TrackedEvent(Arc::clone(&clones)));
-        first.consume_blocking().expect("event should arrive");
-        second.consume_blocking().expect("event should arrive");
+        dispatcher.dispatch(TrackedEvent);
+        wait_for(&mut first);
+        wait_for(&mut second);
         // The last subscriber receives the original; consuming never clones.
-        assert_eq!(clones.load(Ordering::Relaxed), 1);
+        assert_eq!(CLONES.load(Ordering::Relaxed), 1);
     }
 
     #[test]
