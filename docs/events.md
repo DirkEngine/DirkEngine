@@ -22,8 +22,8 @@ struct PlayerScored {
 string is what the logs print for it; without one they print its `Debug`
 output. The string takes `format!`'s format specs, such as `{x:.1}`. Every
 placeholder names a field (`{points}`, or `{0}` in a tuple struct) or `self`,
-never `{}`, and a width or precision can't be `.*` or `N$`. A unit struct gives a static
-message:
+never `{}`, and a width or precision can't be `.*` or `N$`. A unit struct
+gives a static message:
 
 ```rust
 use dirk_events::Event;
@@ -47,8 +47,8 @@ enums.
    ```
 
 `dispatch` queues the event and returns without waiting for it to be
-delivered: a worker thread delivers it to every consumer. Any number of subsystems can register a dispatcher for the same
-event.
+delivered: a worker thread delivers it to every consumer. Any number of
+subsystems can register a dispatcher for the same event.
 
 ## React to events in a subsystem
 
