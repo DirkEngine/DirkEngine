@@ -26,8 +26,9 @@ from. Example for a model:
 ```
 
 The `meta.asset_type` field determines which config section is used. Each
-asset type has its own optional config object. The only one is `"model"`,
-whose `gltf` path is relative to the directory holding the `.dirkasset` file.
+asset type has its own config object, which a descriptor of that type must
+have. The only one is `"model"`, whose `gltf` path is relative to the
+directory holding the `.dirkasset` file.
 
 At startup the registry logs a warning for each descriptor that fails
 validation, such as one whose glTF file is missing, and leaves it out.
@@ -70,7 +71,7 @@ let mut unloaded_consumer = events.subscribe::<AssetUnloaded>();
 
 // 3. Load an asset by its path relative to the asset root.
 let mut load = Some(registry.load_asset::<Model>(
-    &AssetHandle::from_raw("models/hero.dirkasset", AssetType::Model)));
+    &AssetHandle::from_raw("models/Duck/Duck.dirkasset", AssetType::Model)));
 // Keeps the model loaded once the load completes.
 let mut _model = None;
 

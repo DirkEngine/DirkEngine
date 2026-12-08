@@ -8,8 +8,8 @@ describes what the player pressed or moved, and maps it to actions.
   depend on its size in pixels. `dirk_platform` produces these events from
   each window, and the renderer from the editor's viewports.
 - `InputAction` is a named action, active while any of its `InputBinding`s
-  (keys or pointer buttons) is held. `InputAxis` reads two actions as a value
-  from -1 to 1.
+  (keys or pointer buttons) is held. `InputAxis` pairs two actions, which
+  `InputState::axis_value` reads as a value from -1 to 1.
 - `InputState` tracks what is held, from the events you pass to
   `InputState::handle_event`.
 - `InputMap` is the player's movement bindings, which `dirk_player` reads.

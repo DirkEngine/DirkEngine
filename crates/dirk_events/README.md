@@ -119,8 +119,9 @@ struct EntityMoved { x: f32, y: f32 }
 assert_eq!(EntityMoved { x: 1.0, y: 2.5 }.debug(), "moved to (1, 2.5)");
 ```
 
-A placeholder takes `format!`'s format specs, such as a precision. A width or
-precision must be a literal or a named capture (`.prec$`), not `.*` or `N$`:
+A placeholder takes `format!`'s format specs, such as a precision. Every
+placeholder names a field, never `{}`, and a width or precision must be a
+literal or a named capture (`.prec$`), not `.*` or `N$`:
 
 ```rust
 use dirk_events::Event;

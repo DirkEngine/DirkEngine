@@ -20,8 +20,10 @@ struct PlayerScored {
 
 `#[derive(Event)]` makes the type an event. The optional `#[event("…")]`
 string is what the logs print for it; without one they print its `Debug`
-output. The string takes `format!`'s format specs, such as `{x:.1}`, except
-`.*` and `N$` widths and precisions, and a unit struct gives a static message:
+output. The string takes `format!`'s format specs, such as `{x:.1}`. Every
+placeholder names a field (`{points}`, or `{0}` in a tuple struct), never `{}`,
+and a width or precision can't be `.*` or `N$`. A unit struct gives a static
+message:
 
 ```rust
 use dirk_events::Event;
@@ -41,7 +43,7 @@ enums.
 2. Call `dispatch` on it wherever the event happens:
 
    ```rust
-   self.scored.dispatch(PlayerScored { points: 10 });
+   self.dispatcher.dispatch(PlayerScored { points: 10 });
    ```
 
 `dispatch` never blocks: a worker thread delivers the event to every
@@ -119,11 +121,20 @@ Outside a factory, `EngineHandle::events` returns the same bus.
 
 ## Check that it works
 
-Run the engine with `-vv` to log at trace level:
+1. Register the plugin with `builder.with_plugin(ScorePlugin)?`. `just run`
+   runs the `dirkengine` binary, whose plugins are the ones `DefaultPlugins`
+   (`apps/dirkengine/src/lib.rs`) registers, so add it there to try it.
+2. Run the engine with `-vv` to log at trace level, and keep your event's
+   lines:
 
-```console
-just run -vv
+   ```console
+   just run -vv 2>&1 | grep 'player scored'
+   ```
+
+Each dispatch is logged as `dispatching event <event>` and each read as
+`consuming <event>`, with the event's `#[event("…")]` string:
+
+```text
+dispatching event player scored 10 points
+consuming player scored 10 points
 ```
-
-Each event a consumer reads is logged as `consuming <event>`, with the
-event's `#[event("…")]` string.
