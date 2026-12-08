@@ -7,16 +7,12 @@ fn lit(format: &str) -> LitStr {
     LitStr::new(format, Span::call_site())
 }
 
-fn rewrite_tuple(format: &str, fields: usize) -> syn::Result<String> {
-    rewrite_placeholders(&lit(format), Some(fields)).map(|lit| lit.value())
-}
-
-fn rewrite_named(format: &str) -> syn::Result<String> {
-    rewrite_placeholders(&lit(format), None).map(|lit| lit.value())
+fn rewrite(format: &str, tuple_fields: Option<usize>) -> syn::Result<String> {
+    rewrite_placeholders(&lit(format), tuple_fields).map(|lit| lit.value())
 }
 
 fn tuple_error(format: &str, fields: usize) -> String {
-    match rewrite_tuple(format, fields) {
+    match rewrite(format, Some(fields)) {
         Ok(rewritten) => panic!("`{format}` should be rejected, got `{rewritten}`"),
         Err(err) => err.to_string(),
     }
@@ -38,9 +34,9 @@ fn rewrite_accepts_supported_placeholders() {
         ("ü {0:>8} ✓", Some(1), "ü {_0:>8} ✓"),
         ("{x:>width$.prec2$}", None, "{x:>width$.prec2$}"),
     ] {
-        let result = rewrite_placeholders(&lit(format), tuple_fields)
+        let result = rewrite(format, tuple_fields)
             .unwrap_or_else(|err| panic!("`{format}` should be accepted: {err}"));
-        assert_eq!(result.value(), rewritten, "{format}");
+        assert_eq!(result, rewritten, "{format}");
     }
 }
 
@@ -57,7 +53,7 @@ fn rewrite_rejects_implicit_positional_placeholders() {
             tuple_error(format, 1).contains("implicit positional placeholders"),
             "{format}"
         );
-        assert!(rewrite_named(format).is_err(), "{format}");
+        assert!(rewrite(format, None).is_err(), "{format}");
     }
 }
 
@@ -72,7 +68,7 @@ fn rewrite_rejects_positional_precision_and_width_arguments() {
 
 #[test]
 fn rewrite_rejects_positional_placeholders_outside_tuple_events() {
-    let err = rewrite_named("{0}").expect_err("named events have no positional fields");
+    let err = rewrite("{0}", None).expect_err("named events have no positional fields");
     assert!(err.to_string().contains("only supported in tuple events"));
 }
 
