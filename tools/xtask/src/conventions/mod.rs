@@ -19,8 +19,8 @@ use anyhow::{Context, Result, ensure};
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
 use syn::{
-    Attribute, GenericArgument, GenericParam, Item, ItemEnum, PathArguments, Token, Type,
-    Visibility,
+    Attribute, GenericArgument, GenericParam, ImplItemFn, Item, ItemEnum, ItemFn, ItemImpl,
+    PathArguments, Signature, Token, TraitItemFn, Type, Visibility,
 };
 
 /// Declares [`Rule`]: each variant's doc comment is the rule's text, and its
@@ -60,6 +60,11 @@ rules! {
     /// alias that names it. An error of one module, such as `dirk_universe`'s
     /// `ScheduleError`, may live in that module.
     ErrorsModule = "errors-module",
+    /// Every `unsafe fn`, private ones and those inside function bodies
+    /// included, has a `Safety` heading in its doc comment, saying what a
+    /// caller must uphold. Clippy's `missing_safety_doc` checks only the
+    /// public API. A trait impl's methods take their trait's.
+    SafetySection = "safety-section",
 }
 
 impl fmt::Display for Rule {
@@ -97,12 +102,26 @@ impl fmt::Display for Violation {
 struct Declarations {
     /// Each `enum Error` deriving `Error`: whether it is `pub`, and its line.
     errors: Vec<(bool, usize)>,
+    /// Each `unsafe fn` without a `Safety` heading, outside trait impls: its
+    /// name and line.
+    unsafe_fns: Vec<(String, usize)>,
 }
 
 impl Declarations {
     /// The line `span` starts on, counting from 1.
     fn line(span: proc_macro2::Span) -> usize {
         span.start().line
+    }
+
+    /// Records the function `signature` documented by `attrs` when it is
+    /// unsafe and has no `Safety` heading.
+    fn function(&mut self, attrs: &[Attribute], signature: &Signature) {
+        if signature.unsafety.is_some() && !has_safety_section(attrs) {
+            self.unsafe_fns.push((
+                signature.ident.to_string(),
+                Self::line(signature.ident.span()),
+            ));
+        }
     }
 }
 
@@ -115,6 +134,27 @@ impl<'ast> Visit<'ast> for Declarations {
             ));
         }
         visit::visit_item_enum(self, item);
+    }
+
+    fn visit_item_fn(&mut self, item: &'ast ItemFn) {
+        self.function(&item.attrs, &item.sig);
+        visit::visit_item_fn(self, item);
+    }
+
+    fn visit_item_impl(&mut self, item: &'ast ItemImpl) {
+        if item.trait_.is_none() {
+            visit::visit_item_impl(self, item);
+        }
+    }
+
+    fn visit_impl_item_fn(&mut self, item: &'ast ImplItemFn) {
+        self.function(&item.attrs, &item.sig);
+        visit::visit_impl_item_fn(self, item);
+    }
+
+    fn visit_trait_item_fn(&mut self, item: &'ast TraitItemFn) {
+        self.function(&item.attrs, &item.sig);
+        visit::visit_trait_item_fn(self, item);
     }
 }
 
@@ -193,6 +233,23 @@ fn derives_error(attrs: &[Attribute]) -> bool {
         })
 }
 
+/// Whether the doc comment in `attrs` has a Markdown `Safety` heading, at
+/// any level, such as `# Safety`.
+fn has_safety_section(attrs: &[Attribute]) -> bool {
+    attrs.iter().any(|attr| match &attr.meta {
+        syn::Meta::NameValue(doc) if doc.path.is_ident("doc") => matches!(
+            &doc.value,
+            syn::Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(text), .. })
+                if text.value().lines().any(|line| {
+                    let line = line.trim();
+                    line.starts_with('#')
+                        && line.trim_start_matches('#').strip_prefix(' ').map(str::trim) == Some("Safety")
+                })
+        ),
+        _ => false,
+    })
+}
+
 /// What the rules read of the workspace: its Rust files.
 pub(crate) struct Workspace {
     sources: Vec<Source>,
@@ -253,6 +310,26 @@ impl Workspace {
             .iter()
             .flat_map(|&rule| match rule {
                 Rule::ErrorsModule => self.errors_modules(),
+                Rule::SafetySection => self.safety_sections(),
+            })
+            .collect()
+    }
+
+    /// [`Rule::SafetySection`]'s violations.
+    fn safety_sections(&self) -> Vec<Violation> {
+        self.sources
+            .iter()
+            .flat_map(|source| {
+                source
+                    .declarations()
+                    .unsafe_fns
+                    .into_iter()
+                    .map(|(name, line)| Violation {
+                        rule: Rule::SafetySection,
+                        path: source.path.clone(),
+                        line,
+                        message: format!("`{name}` is an `unsafe fn` without a `# Safety` section: say in its doc comment what a caller must uphold"),
+                    })
             })
             .collect()
     }

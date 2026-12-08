@@ -90,3 +90,49 @@ fn errors_module_flags_each_way_to_break_it() {
         }
     }
 }
+
+#[test]
+fn safety_section_flags_unsafe_fns_without_one() {
+    let source = "
+        /// # Safety
+        ///
+        /// The caller holds the lock.
+        unsafe fn documented() {}
+        /// ## Safety
+        unsafe fn subheading() {}
+        /** Reads.
+
+        # Safety
+
+        The pointer is valid. */
+        unsafe fn block() {}
+        /// Writes.
+        unsafe fn bare() {}
+        /// #Safety
+        unsafe fn unspaced() {}
+        fn safe() { unsafe fn nested() {} }
+        mod inner { impl Buffer { unsafe fn method() {} } }
+        trait Device { unsafe fn create(&self); }
+        impl Device for Gpu { unsafe fn create(&self) {} }
+        trait Queue {
+            /// # Safety
+            unsafe fn submit(&self);
+        }
+        impl Queue for Gpu { unsafe fn submit(&self) {} }
+    ";
+    let violations: Vec<String> = workspace(&[("crates/lib/src/lib.rs", source)])
+        .check()
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    let mut flagged: Vec<&str> = violations
+        .iter()
+        .filter_map(|violation| violation.split('`').nth(1))
+        .collect();
+    flagged.sort_unstable();
+    assert_eq!(
+        flagged,
+        ["bare", "create", "method", "nested", "unspaced"],
+        "{violations:#?}"
+    );
+}

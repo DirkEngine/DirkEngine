@@ -173,6 +173,12 @@ impl Instance {
     }
 
     /// Logs a validation message and counts errors.
+    ///
+    /// # Safety
+    ///
+    /// Only Vulkan calls it, as the messenger's callback: `data` is valid for
+    /// the call, and `errors` is the messenger's `user_data`, the instance's
+    /// boxed error counter, which outlives the messenger.
     unsafe extern "system" fn message(
         severity: vk::DebugUtilsMessageSeverityFlagsEXT,
         _types: vk::DebugUtilsMessageTypeFlagsEXT,
