@@ -1,0 +1,75 @@
+use crate::native;
+
+/// Result of a fallible RHI operation.
+pub type Result<T, E = Error> = std::result::Result<T, E>;
+
+/// Errors reported by the RHI. Every variant carries the detail needed to act
+/// on it.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum Error {
+    /// No device met the RHI's requirements. Lists each rejected device and
+    /// why it was rejected.
+    #[error("no suitable graphics device: {0}")]
+    NoSuitableDevice(String),
+    /// A native graphics API call failed.
+    #[error("{operation} failed")]
+    Native {
+        /// What the RHI was doing, e.g. `vkCreateBuffer`.
+        operation: &'static str,
+        /// The native error.
+        #[source]
+        source: NativeError,
+    },
+    /// The device was lost. Every object created from it is unusable.
+    #[error("the graphics device was lost")]
+    DeviceLost,
+    /// A request was rejected before reaching the native API.
+    #[error("invalid {object} `{label}`: {reason}")]
+    Invalid {
+        /// Kind of object or request, e.g. `buffer`.
+        object: &'static str,
+        /// The object's debug label.
+        label: String,
+        /// Why the request was rejected.
+        reason: String,
+    },
+}
+
+/// The native graphics API's error behind [`Error::Native`]. It displays the
+/// library that reported it, such as `Vulkan`, and its source is the error as
+/// the backend reports it, such as a `vk::Result`, for callers to downcast.
+#[derive(Debug, thiserror::Error)]
+#[error(transparent)]
+pub struct NativeError(native::Cause);
+
+impl Error {
+    /// Whether the machine has no device the RHI can use: none is suitable,
+    /// the native graphics library is not installed, or it is installed but
+    /// has no driver.
+    #[must_use]
+    pub const fn is_no_device(&self) -> bool {
+        match self {
+            Self::NoSuitableDevice(_) => true,
+            Self::Native { source, .. } => source.0.is_unavailable(),
+            Self::DeviceLost | Self::Invalid { .. } => false,
+        }
+    }
+
+    /// Wraps a native error with the operation that produced it.
+    pub(crate) fn native(operation: &'static str, source: impl Into<native::Cause>) -> Self {
+        Self::Native {
+            operation,
+            source: NativeError(source.into()),
+        }
+    }
+
+    /// Rejects a request for `object` labelled `label`.
+    pub(crate) fn invalid(object: &'static str, label: &str, reason: impl Into<String>) -> Self {
+        Self::Invalid {
+            object,
+            label: label.to_owned(),
+            reason: reason.into(),
+        }
+    }
+}
