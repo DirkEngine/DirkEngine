@@ -138,6 +138,6 @@ Each dispatch is logged as `dispatching event <event>` and each read as
 `consuming <event>`, with the event's `#[event("…")]` string:
 
 ```text
-dispatching event player scored 10 points
-consuming player scored 10 points
+2026-12-08 21:07:56 [TRACE] dirk_events: dispatching event player scored 10 points
+2026-12-08 21:07:56 [TRACE] dirk_events: consuming player scored 10 points
 ```
