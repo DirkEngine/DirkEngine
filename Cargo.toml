@@ -87,7 +87,8 @@ sourceorigin-standard = "0.1.3"
 unsafe_code = "warn"
 missing_docs = "warn"
 # rust-gpu compiles the shaders (`dirk_shaders_gpu`) for the `spirv` target_arch.
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_arch, values("spirv"))'] }
+# The standard's Dylint lints' exceptions use the `dylint_lib` cfg.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_arch, values("spirv"))', "cfg(dylint_lib, values(any()))"] }
 
 # Every Clippy warning fails CI: `just lint` runs Clippy with `-D warnings`.
 # The groups sit at priority -1 so the single lints below can override them.
@@ -113,3 +114,7 @@ self_named_module_files = "warn"
 # tests, which inherit this profile.
 [profile.dev]
 debug = "line-tables-only"
+
+# The standard's Dylint lints, at a commit of sourceorigin-dev/standard.
+[workspace.metadata.dylint]
+libraries = [{ git = "https://github.com/sourceorigin-dev/standard", rev = "7ac0490225a0a4a489c87bd04ad1dcf9273102b5", pattern = "lints" }]

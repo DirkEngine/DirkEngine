@@ -103,9 +103,9 @@ how to fix a violation or challenge a rule. DirkEngine keeps its comments:
 its `references/checks.md`) don't apply to DirkEngine's existing comments,
 which agents must not trim or rewrite. Follow `docs/dev/rust-conventions.md`
 for what is particular to DirkEngine, and the style of neighbouring code.
-Clippy enforces most rules
-(`[workspace.lints]` in `Cargo.toml`, `clippy.toml`), and `deny.toml` keeps
-`ash`, `winit` and `egui` behind the crates that wrap them.
+Clippy and the standard's Dylint lints enforce most rules (`[workspace.lints]`
+in `Cargo.toml`, `clippy.toml`), and `deny.toml` keeps `ash`, `winit` and
+`egui` behind the crates that wrap them.
 
 When a dependency's API matters, read its source in `~/.cargo/registry/src`
 at the version in `Cargo.lock`, not what you remember: ash, winit, egui and
@@ -132,9 +132,10 @@ Before handing back a change that spans crates or touches the workspace,
 run `just validate` (or `just` alone): it formats the sources and runs every
 check CI runs, through the same recipes. `just lint` runs Clippy with
 `--all-targets -- -D warnings` with every feature, with no default features
-and on each crate alone. `just check-changed` runs only the checks a branch's
-changes since `origin/main` need, and `just standard` the engineering
-standard's rules, which CI checks on every change.
+and on each crate alone, then the standard's Dylint lints with every feature.
+`just check-changed` runs only the checks a branch's changes since
+`origin/main` need, and `just standard` the engineering standard's rules,
+which CI checks on every change.
 
 Code behind a feature (`editor`, `cli`, `egui`) must build and pass its tests
 both with every feature and with none (`just lint`, `just test`,

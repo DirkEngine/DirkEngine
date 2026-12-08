@@ -4,7 +4,8 @@
 #               which compile nothing
 #   rust     -> clippy on every target (tests included), tests, and the debug
 #               build, with every feature and with no default features, on
-#               Linux and macOS (the platform layer differs); Linux also runs
+#               Linux and macOS (the platform layer differs), then the
+#               standard's Dylint lints with every feature; Linux also runs
 #               the doc tests and builds the docs with warnings denied
 #   standard -> the engineering standard's rules, on every change
 #
@@ -102,12 +103,14 @@ jobs:
       matrix:
         os: ${{ fromJSON(needs.changes.outputs.platforms) }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # `just lint` runs the standard's Dylint lints, with the versions of
+      # cargo-dylint and dylint-link their library pins.
       - uses: taiki-e/install-action@3f74d7c16a4242f1c95561e98edc25d36adb4375 # v2
         with:
-          tool: just,cargo-nextest
+          tool: just,cargo-nextest,cargo-dylint@6.3.2,dylint-link@6.3.2
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           # dirk_renderer's build script compiles rust-gpu's codegen backend
@@ -115,6 +118,8 @@ jobs:
           # minutes; every job would otherwise repeat it.
           cache-directories: ${{ runner.os == 'macOS' && '~/Library/Caches/rust-gpu' || '~/.cache/rust-gpu' }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install the nightly the standard's Dylint lints build with
+        run: rustup toolchain install nightly-2026-08-20 --profile minimal --component rustc-dev,llvm-tools-preview
       - run: just lint
       - run: just test
       - run: just test-minimal
