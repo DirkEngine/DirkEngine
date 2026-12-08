@@ -271,7 +271,7 @@ mod macro_debug_output {
                 "something happened",
             ),
             (
-                NamedStructPrecision { x: 12.3, y: 45.6 }.debug(),
+                NamedStructPrecision { x: 12.34, y: 45.64 }.debug(),
                 "mouse moved to (12.3, 45.6)",
             ),
             (NamedStructFill { x: 7 }.debug(), "}}}}7|7{{{{|🦀🦀7🦀🦀"),
@@ -493,6 +493,10 @@ mod event_manager {
             dispatcher.dispatch(CounterEvent(1));
             // `_dying` dropped here.
         }
+        assert_eq!(
+            mgr.topic::<CounterEvent>().state.read().subscribers.len(),
+            1
+        );
 
         // After the dropped consumer is pruned, further dispatches must work fine.
         dispatcher.dispatch(CounterEvent(2));
@@ -759,15 +763,19 @@ mod event_manager {
         assert!(late.try_consume().is_none());
     }
 
+    /// The event is zero-sized, which routing must still deliver to every
+    /// subscriber.
     #[test]
     fn routing_clones_event_once_per_extra_subscriber() {
+        static CLONES: AtomicUsize = AtomicUsize::new(0);
+
         #[derive(Debug)]
-        struct TrackedEvent(Arc<AtomicUsize>);
+        struct TrackedEvent;
 
         impl Clone for TrackedEvent {
             fn clone(&self) -> Self {
-                self.0.fetch_add(1, Ordering::Relaxed);
-                Self(Arc::clone(&self.0))
+                CLONES.fetch_add(1, Ordering::Relaxed);
+                Self
             }
         }
 
@@ -781,12 +789,11 @@ mod event_manager {
         let dispatcher = mgr.register::<TrackedEvent>();
         let mut first = mgr.subscribe::<TrackedEvent>();
         let mut second = mgr.subscribe::<TrackedEvent>();
-        let clones = Arc::new(AtomicUsize::new(0));
-        dispatcher.dispatch(TrackedEvent(Arc::clone(&clones)));
-        first.consume_blocking().expect("event should arrive");
-        second.consume_blocking().expect("event should arrive");
+        dispatcher.dispatch(TrackedEvent);
+        wait_for(&mut first);
+        wait_for(&mut second);
         // The last subscriber receives the original; consuming never clones.
-        assert_eq!(clones.load(Ordering::Relaxed), 1);
+        assert_eq!(CLONES.load(Ordering::Relaxed), 1);
     }
 
     #[test]
