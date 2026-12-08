@@ -1,6 +1,7 @@
 //! `cargo xtask standard`: the engineering standard's rules, from the
-//! `sourceorigin-standard` crate, whose README lists them. `standard.toml`
-//! and `budget.toml` hold how this repository applies them.
+//! `sourceorigin-standard` crate, whose README lists them, then `DirkEngine`'s
+//! own (`crate::conventions`). `standard.toml` and `budget.toml` hold how
+//! this repository applies the standard's.
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -8,6 +9,8 @@ use std::process::ExitCode;
 use anyhow::{Context, Result};
 use clap::{Args, Subcommand};
 use sourceorigin_standard::rules;
+
+use crate::conventions::{Rule, Workspace};
 
 /// `cargo xtask standard [--fix | report | rules | skills]`.
 #[derive(Args)]
@@ -26,7 +29,7 @@ enum Command {
     /// Print each rule's violations and deviation, with the `#[expect]`s,
     /// `// INVARIANT:` lines and allowed lints, as JSON.
     Report,
-    /// List the rules.
+    /// List the rules, the standard's then `DirkEngine`'s.
     Rules,
     /// Write the standard's shared skills into `.agents/skills`.
     Skills,
@@ -41,7 +44,12 @@ impl Standard {
                 let report = rules::report(root).context("report on the standard's rules")?;
                 println!("{}", report.to_json().context("serialize the report")?);
             }
-            Some(Command::Rules) => print!("{}", rules::describe()),
+            Some(Command::Rules) => {
+                print!("{}", rules::describe());
+                for rule in Rule::ALL {
+                    println!("{rule}");
+                }
+            }
             Some(Command::Skills) => {
                 for fix in rules::sync_skills(root).context("sync the standard's skills")? {
                     println!("synced {fix}");
@@ -54,13 +62,19 @@ impl Standard {
                     }
                 }
                 let violations = rules::check(root).context("check the standard's rules")?;
+                let own = Workspace::load(root)
+                    .context("read the workspace for DirkEngine's rules")?
+                    .check();
                 for violation in &violations {
                     eprintln!("{violation}");
                 }
-                if !violations.is_empty() {
+                for violation in &own {
+                    eprintln!("{violation}");
+                }
+                let count = violations.len() + own.len();
+                if count > 0 {
                     eprintln!(
-                        "{} violations of the standard; `cargo xtask standard rules` lists the rules",
-                        violations.len()
+                        "{count} violations of the standard and DirkEngine's rules; `cargo xtask standard rules` lists the rules"
                     );
                     return Ok(ExitCode::FAILURE);
                 }

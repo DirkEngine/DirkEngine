@@ -2,7 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
+mod errors;
 mod version;
+pub use errors::{Error, Result};
 pub use version::*;
 
 /// The up direction used for all world and

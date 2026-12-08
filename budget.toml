@@ -19,6 +19,7 @@ dirk_shaders = 11
 dirk_shaders_gpu = 3
 dirk_threads = 1
 dirk_universe = 11
+xtask = 1
 
 [wall-clock]
 dirk_assets = 1
