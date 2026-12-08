@@ -38,13 +38,7 @@ pub fn run() -> anyhow::Result<()> {
         }
     }
 
-    #[cfg(feature = "editor")]
-    builder.with_plugin(dirk_editor::EditorPlugin)?;
-    builder.with_plugin(dirk_assets::AssetsPlugin)?;
-    builder.with_plugin(dirk_platform::PlatformPlugin)?;
-    builder.with_plugin(dirk_player::PlayerPlugin)?;
-    builder.with_plugin(dirk_world::WorldPlugin)?;
-    builder.with_plugin(dirk_renderer::RendererPlugin)?;
+    builder.with_plugin(crate::DefaultPlugins)?;
 
     if !cli.no_demo {
         builder.with_plugin(crate::demo::DemoPlugin)?;
