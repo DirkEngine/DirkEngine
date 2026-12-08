@@ -131,6 +131,7 @@ self_named_module_files = "warn"
 [profile.dev]
 debug = "line-tables-only"
 
-# The standard's Dylint lints, at a commit of sourceorigin-dev/standard.
+# The standard's Dylint lints, at a commit of sourceorigin-dev/standard. After
+# moving `rev`, delete `target/dylint`: Dylint keeps the library it built there.
 [workspace.metadata.dylint]
 libraries = [{ git = "https://github.com/sourceorigin-dev/standard", rev = "7ac0490225a0a4a489c87bd04ad1dcf9273102b5", pattern = "lints" }]

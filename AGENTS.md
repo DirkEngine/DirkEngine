@@ -116,10 +116,11 @@ how to fix a violation or challenge a rule. DirkEngine keeps its comments:
 `standard.toml`. The synced `docs` skill's doc-comment rules and the
 `cleanup` skill's check for doc comments that narrate or justify (item 12 of
 its `references/checks.md`) don't apply to DirkEngine's existing comments,
-which agents must not trim or rewrite. Follow `docs/dev/rust-conventions.md`
-for what is particular to DirkEngine, and the style of neighbouring code.
+which agents must not trim or rewrite. Follow the style of neighbouring code.
 Clippy and the standard's Dylint lints enforce most rules (`[workspace.lints]`
-in `Cargo.toml`, `clippy.toml`).
+in `Cargo.toml`, `clippy.toml`, `dylint.toml`), `deny.toml` keeps the platform
+and graphics libraries behind the crates that wrap them, and `just standard`
+checks DirkEngine's own rules (`tools/xtask/src/conventions`).
 
 When a dependency's API matters, read its source in `~/.cargo/registry/src`
 at the version in `Cargo.lock`, not what you remember: ash, winit, egui and
@@ -138,6 +139,10 @@ cargo clippy --locked -p <crate> --all-targets --all-features -- -D warnings
 CARGO_NET_GIT_FETCH_WITH_CLI=true DYLINT_RUSTFLAGS='-D warnings' cargo dylint --all -- --locked -p <crate> --all-targets --all-features
 just test -p <crate>
 ```
+
+The Dylint lints need `cargo install --locked cargo-dylint@6.3.2
+dylint-link@6.3.2`, and rustup installs the nightly their library pins the
+first time they run.
 
 If you changed a doc comment, a README or a public API, also run `just doc`
 and `just doc-test`: nextest runs no doc tests, and CI denies rustdoc
