@@ -43,7 +43,8 @@ the development tasks `cargo xtask` runs; every other member is a crate in
   `#[derive(Component)]`, `#[derive(HeapIndices)]`).
 - `dirk_utils`, `dirk_build`: small shared utilities, and build script helpers.
 
-`docs/dev/rust-conventions.md` describes how the crates depend on each other.
+`docs/dev/architecture.md` describes how the crates depend on each other and
+how a feature enters the engine.
 
 ## Glossary
 
