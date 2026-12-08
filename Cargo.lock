@@ -3809,8 +3809,10 @@ name = "xtask"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "cargo_metadata",
  "clap",
  "sourceorigin-standard",
+ "syn 2.0.118",
 ]
 
 [[package]]

@@ -5,7 +5,7 @@ mod buffer;
 mod command;
 mod compute;
 mod device;
-mod error;
+mod errors;
 mod format;
 mod frame;
 mod graveyard;
@@ -56,7 +56,7 @@ pub use dirk_shaders::bindless::{
     StorageImageIndex, TextureIndex,
 };
 pub use dirk_shaders::indirect::{DrawArguments, DrawIndexedArguments};
-pub use error::{Error, NativeError, Result};
+pub use errors::{Error, NativeError, Result};
 pub use format::{Format, FormatCapabilities, FormatFeatures, ImageUsage, SampleCounts};
 pub use frame::{FRAMES_IN_FLIGHT, Frame, FrameSlice, PerFrame};
 pub use image::{

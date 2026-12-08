@@ -76,7 +76,7 @@ audit:
 unused:
     @cargo machete
 
-# The engineering standard's rules; `cargo xtask standard rules` lists them,
+# The standard's rules and DirkEngine's; `cargo xtask standard rules` lists them,
 # and `cargo xtask standard --fix` makes the fixes that need no judgement.
 standard:
     @cargo xtask standard

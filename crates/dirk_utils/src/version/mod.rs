@@ -1,6 +1,6 @@
 use std::{fmt, str::FromStr};
 
-use thiserror::Error;
+use crate::Error;
 
 /// A packed Vulkan-style version with 10-bit major/minor and 12-bit patch fields.
 /// This type does not implement Semantic Versioning or prerelease identifiers.
@@ -136,21 +136,11 @@ impl fmt::Debug for Version {
     }
 }
 
-/// An error occured in parsing the version string.
-#[derive(Debug, PartialEq, Error)]
-pub struct ParseVersionError(String);
-
-impl fmt::Display for ParseVersionError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "invalid version string: '{}'", self.0)
-    }
-}
-
 impl FromStr for Version {
-    type Err = ParseVersionError;
+    type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let err = || ParseVersionError(s.to_string());
+        let err = || Error::ParseVersion(s.to_string());
         let mut parts = s.trim_start_matches('v').splitn(3, '.');
         let major = parts
             .next()

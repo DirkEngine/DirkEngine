@@ -149,8 +149,9 @@ check CI runs, through the same recipes. `just lint` runs Clippy with
 `--all-targets -- -D warnings` with every feature, with no default features
 and on each crate alone, then the standard's Dylint lints with every feature.
 `just check-changed` runs only the checks a branch's changes since
-`origin/main` need, and `just standard` the engineering standard's rules,
-which CI checks on every change.
+`origin/main` need, and `just standard` the engineering standard's rules and
+DirkEngine's own (`tools/xtask/src/conventions`), which CI checks on every
+change.
 
 Code behind a feature (`editor`, `cli`, `egui`) must build and pass its tests
 both with every feature and with none (`just lint`, `just test`,
