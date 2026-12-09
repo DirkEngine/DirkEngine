@@ -236,15 +236,12 @@ impl From<Transform> for Mat4 {
 
 #[cfg(test)]
 mod tests {
-    use std::f32::consts::FRAC_PI_4;
-
     use super::*;
+    use crate::projection::Projection;
 
     /// Projects `point` to clip space through `camera`, as the renderer does.
     fn clip(camera: &Transform, point: Vec3) -> glam::Vec4 {
-        glam::camera::rh::proj::vulkan::perspective(FRAC_PI_4, 16.0 / 9.0, 0.1, 100_000.0)
-            * camera.view()
-            * point.extend(1.0)
+        Projection::default().matrix(16.0 / 9.0) * camera.view() * point.extend(1.0)
     }
 
     #[test]

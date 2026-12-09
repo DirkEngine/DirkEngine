@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use ash::vk;
 use dirk_player::PlayerId;
 use dirk_universe::{Entity, WorldId};
+use dirk_world::projection::Projection;
 use gpu_allocator::MemoryLocation;
 
 use crate::{
@@ -184,9 +185,7 @@ pub(crate) struct ViewportSettings {
     pub extent: vk::Extent2D,
     pub format: vk::Format,
     pub clear_color: [f32; 4],
-    pub fov_y_radians: f32,
-    pub near: f32,
-    pub far: f32,
+    pub projection: Projection,
 }
 
 impl ViewportSettings {
@@ -195,9 +194,7 @@ impl ViewportSettings {
             extent,
             format,
             clear_color: [0.0, 0.0, 0.0, 1.0],
-            fov_y_radians: 45_f32.to_radians(),
-            near: 0.1,
-            far: 100_000.0,
+            projection: Projection::default(),
         }
     }
 

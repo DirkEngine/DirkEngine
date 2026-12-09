@@ -704,9 +704,7 @@ impl Renderer {
                     extent: viewport.settings().extent,
                     format: viewport.settings().format,
                     clear_color: viewport.settings().clear_color,
-                    fov_y_radians: viewport.settings().fov_y_radians,
-                    near: viewport.settings().near,
-                    far: viewport.settings().far,
+                    projection: viewport.settings().projection,
                 },
                 output,
             );

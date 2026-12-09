@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use ash::vk;
 use dirk_shaders::types::{ProxyUbo, SceneUbo};
 use dirk_universe::{Entity, WorldId};
+use dirk_world::projection::Projection;
 use gpu_allocator::MemoryLocation;
 
 use crate::{
@@ -30,9 +31,7 @@ pub(crate) struct SceneRenderSettings {
     pub extent: vk::Extent2D,
     pub format: vk::Format,
     pub clear_color: [f32; 4],
-    pub fov_y_radians: f32,
-    pub near: f32,
-    pub far: f32,
+    pub projection: Projection,
 }
 
 /// This is the renderer proxy for the [`Universe`]. It also has
@@ -151,12 +150,7 @@ impl SceneManager {
                     reason = "Viewport extents fit exactly in an f32."
                 )]
                 let aspect = settings.extent.width as f32 / settings.extent.height.max(1) as f32;
-                glam::camera::rh::proj::vulkan::perspective(
-                    settings.fov_y_radians,
-                    aspect,
-                    settings.near,
-                    settings.far,
-                )
+                settings.projection.matrix(aspect)
             };
 
             let scene_ubo = SceneUbo { view, proj };
