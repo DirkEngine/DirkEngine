@@ -1,4 +1,5 @@
 use ash::vk;
+use dirk_utils::LeafError;
 use raw_window_handle::HandleError;
 use thiserror::Error;
 
@@ -17,7 +18,7 @@ pub enum Error {
 
     /// An error loading Vulkan function
     #[error("Error loading Vulkan functions")]
-    Loading(#[from] ash::LoadingError),
+    Loading(#[source] LeafError<ash::LoadingError>),
     /// Error produced by the [`dirk_platform`] crate.
     #[error("platform error")]
     Platform(#[from] dirk_platform::Error),
@@ -27,7 +28,7 @@ pub enum Error {
     /// Error produced by the egui Vulkan renderer.
     #[cfg(feature = "editor")]
     #[error("egui renderer error")]
-    EguiRenderer(#[from] egui_ash_renderer::RendererError),
+    EguiRenderer(#[source] LeafError<egui_ash_renderer::RendererError>),
 
     /// If no physical device is found
     #[error("no suitable graphics device found")]
@@ -103,6 +104,19 @@ pub enum Error {
     /// A glTF texture uses a pixel format the renderer can't upload.
     #[error("unsupported glTF image format: {0:?}")]
     UnsupportedImageFormat(gltf::image::Format),
+}
+
+impl From<ash::LoadingError> for Error {
+    fn from(value: ash::LoadingError) -> Self {
+        Error::Loading(LeafError(value))
+    }
+}
+
+#[cfg(feature = "editor")]
+impl From<egui_ash_renderer::RendererError> for Error {
+    fn from(value: egui_ash_renderer::RendererError) -> Self {
+        Error::EguiRenderer(LeafError(value))
+    }
 }
 
 impl From<HandleError> for Error {

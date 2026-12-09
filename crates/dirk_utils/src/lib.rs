@@ -1,6 +1,8 @@
 #![doc = include_str!("../README.md")]
 
+mod leaf_error;
 mod version;
+pub use leaf_error::LeafError;
 pub use version::*;
 
 /// The up direction used for all world and
