@@ -784,9 +784,12 @@ dependencies = [
  "anyhow",
  "dirk_assets",
  "dirk_engine",
+ "dirk_events",
+ "dirk_threads",
  "dirk_universe",
  "dirk_utils",
  "glam",
+ "tempfile",
  "tracing",
 ]
 

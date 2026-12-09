@@ -35,7 +35,10 @@ pub struct Renderable {
     ///
     /// Please do not try to await/poll this future, this would drop the handle
     /// and lead the asset to disapear on the renderer
-    handle: Option<Arc<AssetLoad<Model>>>,
+    ///
+    /// It is paired with the model it loads, so that [`ModelUploadSystem`]
+    /// starts a new load when `model` changes.
+    handle: Option<Arc<(dirk_assets::AssetHandle, AssetLoad<Model>)>>,
 }
 
 impl Renderable {
@@ -52,7 +55,8 @@ impl Renderable {
 }
 
 /// A [`dirk_universe`] system that will automatically load a model
-/// when a [`Renderable`] is added to an [`dirk_universe::Entity`].
+/// when a [`Renderable`] is added to an [`dirk_universe::Entity`], or when
+/// its `model` changes. The new load replaces the old one.
 #[derive(System)]
 pub struct ModelUploadSystem {
     assets: AssetRegistry,
@@ -69,7 +73,11 @@ impl ModelUploadSystem {
 impl ComponentSystem for ModelUploadSystem {
     type Component = Renderable;
     fn added(&self, cmd: &mut CommandBuffer, entity: Entity, component: &Self::Component) {
-        if component.handle.is_some() {
+        if component
+            .handle
+            .as_ref()
+            .is_some_and(|handle| handle.0 == component.model)
+        {
             return;
         }
 
@@ -77,7 +85,7 @@ impl ComponentSystem for ModelUploadSystem {
         cmd.set_component(
             entity,
             Renderable {
-                handle: Some(Arc::new(handle)),
+                handle: Some(Arc::new((component.model.clone(), handle))),
                 ..component.clone()
             },
         );
@@ -233,5 +241,49 @@ mod tests {
         let movement = Transform::default().movement_direction(Vec3::Z);
 
         assert_eq!(movement, -dirk_utils::FORWARD_DIRECTION);
+    }
+
+    #[test]
+    fn changing_the_model_replaces_the_load() {
+        let root = tempfile::TempDir::new().expect("a temporary directory should be created");
+        let workers = dirk_threads::WorkerPool::new("world-test");
+        let events = dirk_events::EventManager::new(workers.clone());
+        let assets = AssetRegistry::init_at(&events, workers, root.path())
+            .expect("the registry should open its asset root");
+        let mut universe = dirk_universe::Universe::builder()
+            .with_world(dirk_universe::World::builder("world"))
+            .with_component_system(ModelUploadSystem::new(assets))
+            .build();
+        let model = |name| dirk_assets::AssetHandle::from_raw(name, dirk_assets::AssetType::Model);
+        let load = |universe: &dirk_universe::Universe, entity| {
+            universe
+                .component::<Renderable>(entity)
+                .and_then(|renderable| renderable.handle.clone())
+                .expect("the renderable should hold a load")
+        };
+
+        let mut cmd = universe.handle().command_buffer();
+        let entity = cmd.spawn(
+            dirk_universe::WorldId::default(),
+            Entity::builder().with_component(Renderable::new(model("a.dirkasset"))),
+        );
+        cmd.submit();
+        universe.tick(0.0);
+        universe.tick(0.0);
+        let first = load(&universe, entity);
+
+        let mut cmd = universe.handle().command_buffer();
+        let mut renderable = universe
+            .component::<Renderable>(entity)
+            .expect("the entity should have a renderable")
+            .clone();
+        renderable.model = model("b.dirkasset");
+        cmd.set_component(entity, renderable);
+        cmd.submit();
+        universe.tick(0.0);
+        universe.tick(0.0);
+
+        assert!(!Arc::ptr_eq(&first, &load(&universe, entity)));
+        assert_eq!(Arc::strong_count(&first), 1);
     }
 }
