@@ -12,7 +12,7 @@ what it looks like. It is not the ECS's `World`, which lives in
 Register `WorldPlugin` with an `EngineBuilder` to install the world's ECS
 systems. It registers `AssetsPlugin` too. When a `Renderable` is added to an
 entity, its system loads the model through the `AssetRegistry` resource, and
-the renderer uploads it. To show another model, set a new
+the renderer uploads it if one is registered, as `DefaultPlugins` does. To show another model, set a new
 `Renderable::new(handle)` on the entity: changing the `model` of a
 `Renderable` that already loaded one loads nothing.
 
