@@ -11,6 +11,7 @@
 //! | `handle` | `get`/`take` semantics, clone sharing, drop event |
 //! | `dirk_asset_validation` | All failure branches + success branch |
 //! | `registry` | Isolated root, cache, concurrency and generation lifecycles |
+//! | `shipped_assets` | Every asset under the repository's `assets/` loads |
 //!
 //! # Placement
 //!
@@ -1137,6 +1138,59 @@ mod registry {
             assert_eq!(event.handle, id);
             assert_eq!(event.generation, generation);
             assert!(!registry.inner.loaded_assets.read().contains_key(&id));
+        }
+    }
+}
+
+#[cfg(test)]
+mod shipped_assets {
+    use super::*;
+    use crate::DIRK_ASSET_EXT;
+    use std::collections::BTreeSet;
+
+    /// Checks that every `.dirkasset` the repository ships passes validation
+    /// and loads, so an asset the engine can't load fails here instead of
+    /// when someone picks it.
+    #[test]
+    fn every_shipped_model_loads() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+        let workers = WorkerPool::new("asset-test");
+        let events = EventManager::new(workers.clone());
+        let registry = AssetRegistry::init_at(&events, workers, &root)
+            .expect("the registry should open the repository's assets");
+        let handles: Vec<AssetHandle> = registry.inner.assets.keys().cloned().collect();
+        assert!(!handles.is_empty(), "the repository should ship assets");
+
+        let mut shipped = BTreeSet::new();
+        let mut dirs = vec![root.clone()];
+        while let Some(dir) = dirs.pop() {
+            for entry in fs::read_dir(&dir).expect("the asset directory should be readable") {
+                let path = entry
+                    .expect("the directory entry should be readable")
+                    .path();
+                if path.is_dir() {
+                    dirs.push(path);
+                } else if path.extension().is_some_and(|ext| ext == DIRK_ASSET_EXT) {
+                    let relative = path
+                        .strip_prefix(&root)
+                        .expect("the path is under the root");
+                    shipped.insert(relative.to_string_lossy().into_owned());
+                }
+            }
+        }
+        let valid: BTreeSet<String> = handles
+            .iter()
+            .map(|handle| handle.raw().to_owned())
+            .collect();
+        assert_eq!(
+            valid, shipped,
+            "every shipped `.dirkasset` should pass validation"
+        );
+
+        for handle in handles {
+            if let Err(error) = wait_for_load(registry.load_asset::<Model>(&handle)) {
+                panic!("{handle} should load: {error:?}");
+            }
         }
     }
 }
