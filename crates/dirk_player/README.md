@@ -11,9 +11,10 @@ for other subsystem factories:
 - `PlayerInputSender`, which sends a `dirk_input::InputEvent` to one player.
   With the `editor` feature, the editor's viewports send their input through
   it.
-- Without the `editor` feature, `PlayerPresentationAssignments`, which maps
-  each platform window to the player it shows. The subsystem sends each
-  window's input to its player.
+- `PlayerPresentationAssignments`, which maps each platform window to the
+  player it shows. The subsystem sends each window's input to its player.
+  Without the `editor` feature the renderer assigns a player to each window;
+  with it nothing does, and the editor's viewports route input instead.
 
 ## Spawn a player
 

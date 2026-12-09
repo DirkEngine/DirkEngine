@@ -53,7 +53,6 @@ default = []
 editor = [
     "dirk_engine/editor",
     "dirk_input/egui",
-    "dirk_player/editor",
     "dep:egui",
     "dep:egui-ash-renderer",
 ]
