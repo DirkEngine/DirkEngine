@@ -290,7 +290,7 @@ impl Engine {
             let source = match shutdown_result {
                 Ok(()) => error,
                 Err(shutdown_error) => error.context(format!(
-                    "engine shutdown also failed: {:#}",
+                    "engine shutdown also failed: {}",
                     shutdown_error.report()
                 )),
             };
@@ -405,7 +405,7 @@ impl Engine {
                 if first_error.is_none() {
                     first_error = Some(err);
                 } else {
-                    error!("additional engine shutdown failure: {:#}", err.report());
+                    error!("additional engine shutdown failure: {}", err.report());
                 }
             }
         }
@@ -466,7 +466,7 @@ impl Drop for Engine {
         if self.lifecycle != EngineLifecycle::Shutdown
             && let Err(err) = self.shutdown()
         {
-            error!("engine shutdown failed: {:#}", err.report());
+            error!("engine shutdown failed: {}", err.report());
         }
 
         let _ = &self.logger;

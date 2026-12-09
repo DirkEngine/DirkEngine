@@ -1031,7 +1031,7 @@ impl EditorRuntime {
                 if first_error.is_none() {
                     first_error = Some(err);
                 } else {
-                    tracing::error!("additional editor shutdown failure: {:#}", err.report());
+                    tracing::error!("additional editor shutdown failure: {}", err.report());
                 }
             }
         }

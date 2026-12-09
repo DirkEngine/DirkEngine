@@ -47,9 +47,13 @@ build script of each crate that uses them.
 Each crate with fallible operations has an `errors.rs` with one `thiserror`
 `Error` enum and a `Result<T>` alias. Variants keep their source with
 `#[source]` or `#[from]`, and wrap the errors of the crates below them, as the
-renderer's `Error::Platform` and `Error::AssetError` do. `anyhow` is for the
-places where errors from many crates meet: plugin and subsystem callbacks, the
-binary and its CLI, and the editor. Add `.context` to each step there.
+renderer's `Error::Platform` and `Error::AssetError` do. A variant's message
+never interpolates its source, or `anyhow`'s `{:#}` prints the cause twice.
+A typed error's own `Display` shows only its message, even with `{:#}`: print
+its causes through `anyhow::Error` or, in `dirk_engine`, `Error::report`.
+`anyhow` is for the places where errors from many crates meet: plugin and
+subsystem callbacks, the binary and its CLI, and the editor. Add `.context` to
+each step there.
 
 Production code never panics: no `unwrap`, `expect`, `panic!`, `todo!` or
 `unimplemented!`. Return an error when the input can be wrong, such as an
