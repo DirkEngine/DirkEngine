@@ -533,7 +533,7 @@ impl Renderer {
             #[cfg(feature = "editor")]
             self.viewport_editor.remove_viewport(event.id, &self.editor);
             self.viewports.remove(&event.id);
-            self.pending_cameras.forget_player(event.id);
+            self.pending_cameras.take(event.id);
         }
 
         let mut commands = Vec::new();

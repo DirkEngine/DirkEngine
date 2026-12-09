@@ -227,13 +227,9 @@ impl PendingCameras {
         self.0.insert(player, camera);
     }
     /// Takes the camera remembered for `player`, to bind to the viewport
-    /// just created for it.
+    /// just created for it or to forget it once the player despawns.
     pub fn take(&mut self, player: PlayerId) -> Option<Entity> {
         self.0.remove(&player)
-    }
-    /// Forgets the camera remembered for `player`, once it despawns.
-    pub fn forget_player(&mut self, player: PlayerId) {
-        self.0.remove(&player);
     }
     /// Forgets `camera` for every player it is remembered for, once its
     /// binding is cleared.
@@ -247,18 +243,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_pending_camera_is_forgotten_when_its_player_despawns_or_its_binding_clears() {
+    fn forgetting_a_camera_forgets_it_for_every_player_and_keeps_the_others() {
         let first = PlayerId::default();
         let second = first + 1;
+        let third = second + 1;
         let camera = Entity::default() + 1;
+        let other = camera + 1;
         let mut pending = PendingCameras::default();
         pending.remember(first, camera);
         pending.remember(second, camera);
-
-        pending.forget_player(first);
-        assert_eq!(pending.take(first), None);
+        pending.remember(third, other);
 
         pending.forget_camera(camera);
+
+        assert_eq!(pending.take(first), None);
         assert_eq!(pending.take(second), None);
+        assert_eq!(pending.take(third), Some(other));
     }
 }
