@@ -283,7 +283,10 @@ mod tests {
         universe.tick(0.0);
         universe.tick(0.0);
 
-        assert!(!Arc::ptr_eq(&first, &load(&universe, entity)));
+        let second = load(&universe, entity);
+        assert_eq!(second.0, model("b.dirkasset"));
         assert_eq!(Arc::strong_count(&first), 1);
+        universe.tick(0.0);
+        assert!(Arc::ptr_eq(&second, &load(&universe, entity)));
     }
 }
