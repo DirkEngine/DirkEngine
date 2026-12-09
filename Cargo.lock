@@ -790,7 +790,6 @@ dependencies = [
  "dirk_utils",
  "glam",
  "tempfile",
- "tracing",
 ]
 
 [[package]]

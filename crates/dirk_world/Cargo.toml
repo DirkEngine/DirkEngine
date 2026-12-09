@@ -13,7 +13,6 @@ documentation.workspace = true
 [dependencies]
 anyhow.workspace = true
 glam.workspace = true
-tracing.workspace = true
 
 dirk_engine.workspace = true
 dirk_utils.workspace = true
