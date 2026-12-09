@@ -9,6 +9,9 @@ pub use version::*;
 /// Y-up
 pub const UP_DIRECTION: glam::Vec3 = glam::Vec3::Y;
 /// The forward direction used for all world and
-/// renderer coordinate calcualtions.
-/// We use Z-forward because that is how Vulkan does it.
+/// renderer coordinate calculations.
+///
+/// Z-forward. With [`UP_DIRECTION`] it makes a right-handed frame, so X points
+/// to the left of forward. A camera renders what lies along its forward
+/// direction.
 pub const FORWARD_DIRECTION: glam::Vec3 = glam::Vec3::Z;

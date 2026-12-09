@@ -33,6 +33,18 @@ struct Demo {
     universe: UniverseHandle,
 }
 
+impl Demo {
+    /// Returns the transform of the demo's player camera, which looks down at
+    /// the test world.
+    fn camera() -> dirk_world::components::Transform {
+        dirk_world::components::Transform {
+            location: glam::vec3(0.0, 500.0, 500.0),
+            rotation: glam::Quat::from_rotation_y(PI) * glam::Quat::from_rotation_x(PI / 4.0),
+            scale: glam::Vec3::ONE,
+        }
+    }
+}
+
 impl Subsystem for Demo {
     fn name(&self) -> &'static str {
         "demo-startup"
@@ -46,13 +58,9 @@ impl Subsystem for Demo {
 
         cmd.spawn(
             world_id,
-            Entity::builder().with_component(player).with_component(
-                dirk_world::components::Transform {
-                    location: glam::vec3(0.0, 500.0, 500.0),
-                    rotation: glam::Quat::from_rotation_x(-PI / 4.0),
-                    scale: glam::Vec3::ONE,
-                },
-            ),
+            Entity::builder()
+                .with_component(player)
+                .with_component(Self::camera()),
         );
 
         cmd.submit();
@@ -93,4 +101,24 @@ fn create_test_world(cmd: &mut CommandBuffer) -> dirk_universe::WorldId {
         .with_entity(duck_builder);
 
     cmd.create_world(world_builder)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_demo_camera_sees_its_test_world() {
+        let camera = Demo::camera();
+        let proj =
+            glam::camera::rh::proj::vulkan::perspective(PI / 4.0, 16.0 / 9.0, 0.1, 100_000.0);
+
+        for point in [glam::Vec3::ZERO, glam::vec3(100.0, 0.0, 0.0)] {
+            let clip = proj * camera.view() * point.extend(1.0);
+            assert!(
+                clip.w > 0.0 && clip.x.abs() < clip.w && clip.y.abs() < clip.w,
+                "{point} is off screen: {clip}"
+            );
+        }
+    }
 }
