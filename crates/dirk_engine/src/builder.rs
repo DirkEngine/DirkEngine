@@ -254,7 +254,9 @@ impl EngineBuilder {
             match err {
                 piquel_log::InitError::AlreadyInitialized
                 | piquel_log::InitError::LogBridgeAlreadyInitialized => {}
-                err @ piquel_log::InitError::Build(_) => return Err(err.into()),
+                err @ piquel_log::InitError::Build(_) => {
+                    return Err(Error::LoggerFailure(dirk_utils::CausesOnce(err)));
+                }
             }
         }
 

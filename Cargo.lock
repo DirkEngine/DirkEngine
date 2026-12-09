@@ -670,6 +670,7 @@ dependencies = [
  "dirk_events",
  "dirk_input",
  "dirk_universe",
+ "dirk_utils",
  "glam",
  "parking_lot",
  "thiserror 2.0.18",

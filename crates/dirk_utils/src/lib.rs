@@ -1,6 +1,8 @@
 #![doc = include_str!("../README.md")]
 
+mod causes_once;
 mod version;
+pub use causes_once::CausesOnce;
 pub use version::*;
 
 /// The up direction used for all world and
