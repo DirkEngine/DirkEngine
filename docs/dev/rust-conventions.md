@@ -32,8 +32,8 @@ describes the lifecycle.
 
 ## Features and platforms
 
-The `editor` feature adds the editor to the engine, the renderer and the
-player, and `cli` the binary's command line; both are on by default. Code
+The `editor` feature adds the editor to the engine and the renderer, and
+`cli` the binary's command line; both are on by default. Code
 behind a feature must build, lint and pass its tests both with every feature
 and with none (`just lint`, `just test`, `just test-minimal`).
 
