@@ -181,11 +181,13 @@ impl Transform {
     }
 
     /// Returns the movement direction when an `input` is applied to `self`.
+    /// `input.x` moves to the view's right, `input.y` along
+    /// [`dirk_utils::UP_DIRECTION`] and `input.z` along [`Self::forward`].
     #[must_use]
     pub fn movement_direction(&self, input: glam::Vec3) -> glam::Vec3 {
         let forward = self.forward();
-        let right = dirk_utils::UP_DIRECTION.cross(forward).normalize_or_zero();
-        ((right * input.x) + (dirk_utils::UP_DIRECTION * input.y) - (forward * input.z))
+        let right = forward.cross(dirk_utils::UP_DIRECTION).normalize_or_zero();
+        ((right * input.x) + (dirk_utils::UP_DIRECTION * input.y) + (forward * input.z))
             .normalize_or_zero()
     }
 
@@ -198,7 +200,8 @@ impl Transform {
         let delta = delta.as_vec2();
         let yaw = Quat::from_axis_angle(dirk_utils::UP_DIRECTION, -delta.x * sensitivity);
         let yawed = yaw * self.rotation;
-        let right = (yawed * Vec3::X).normalize_or_zero();
+        let right = (yawed * dirk_utils::FORWARD_DIRECTION.cross(dirk_utils::UP_DIRECTION))
+            .normalize_or_zero();
         if right == Vec3::ZERO {
             return;
         }
@@ -207,7 +210,7 @@ impl Transform {
         self.rotation = (pitch * yawed).normalize();
     }
 
-    /// Builds a **left-handed** view matrix for a camera placed at this
+    /// Builds a **right-handed** view matrix for a camera placed at this
     /// transform, looking in the [`forward`](Self::forward) direction.
     pub fn view(&self) -> Mat4 {
         let forward = self.forward();
@@ -217,7 +220,7 @@ impl Transform {
                 forward
             );
         }
-        glam::camera::lh::view::look_at_mat4(
+        glam::camera::rh::view::look_at_mat4(
             self.location,
             self.location + forward,
             dirk_utils::UP_DIRECTION,
@@ -234,13 +237,41 @@ impl From<Transform> for Mat4 {
 
 #[cfg(test)]
 mod tests {
+    use std::f32::consts::FRAC_PI_4;
+
     use super::*;
 
-    #[test]
-    fn forward_input_moves_against_transform_forward() {
-        let movement = Transform::default().movement_direction(Vec3::Z);
+    /// Projects `point` to clip space through `camera`, as the renderer does.
+    fn clip(camera: &Transform, point: Vec3) -> glam::Vec4 {
+        glam::camera::rh::proj::vulkan::perspective(FRAC_PI_4, 16.0 / 9.0, 0.1, 100_000.0)
+            * camera.view()
+            * point.extend(1.0)
+    }
 
-        assert_eq!(movement, -dirk_utils::FORWARD_DIRECTION);
+    #[test]
+    fn the_camera_renders_what_lies_along_forward() {
+        let camera = Transform::default();
+
+        assert!(clip(&camera, camera.forward() * 10.0).w > 0.0);
+    }
+
+    #[test]
+    fn movement_input_follows_the_view() {
+        let camera = Transform::default();
+
+        assert!(clip(&camera, camera.movement_direction(Vec3::Z)).w > 0.0);
+        assert!(clip(&camera, camera.movement_direction(Vec3::Z + Vec3::X)).x > 0.0);
+        assert!(clip(&camera, camera.movement_direction(Vec3::Z + Vec3::Y)).y < 0.0);
+    }
+
+    #[test]
+    fn moving_the_pointer_up_tilts_the_view_up() {
+        let before = Transform::default();
+        let ahead = before.forward() * 10.0;
+        let mut after = before.clone();
+        after.rotate_by_pointer_delta(glam::dvec2(0.0, -1.0), 0.1);
+
+        assert!(clip(&after, ahead).y > 0.0);
     }
 
     #[test]
