@@ -90,24 +90,29 @@ mod tests {
             .expect("the CI table matches ci.yml and filters.yml");
     }
 
-    /// Fails when `just audit` is in a job that starts on more than a `deny`
-    /// change: CI audits only those, and `ci_matches_the_workflow` can't see
-    /// a step's `if:` that would narrow a broader job.
+    /// Fails when no job runs `just audit`, or one that does starts on more
+    /// than a `deny` change: CI audits only those, and
+    /// `ci_matches_the_workflow` can't see a step's `if:` that would narrow a
+    /// broader job.
     #[test]
     fn audit_starts_only_on_deny_changes() {
-        for job in super::CI.jobs {
-            if job
-                .recipes
-                .iter()
-                .any(|recipe| recipe.command == ["just", "audit"])
-            {
-                assert!(
-                    matches!(job.trigger, Trigger::AnyOf([Filter::Deny])),
-                    "job `{}` runs `just audit` on {:?}",
-                    job.id,
-                    job.trigger
-                );
-            }
+        let audits: Vec<_> = super::CI
+            .jobs
+            .iter()
+            .filter(|job| {
+                job.recipes
+                    .iter()
+                    .any(|recipe| recipe.command == ["just", "audit"])
+            })
+            .collect();
+        assert!(!audits.is_empty(), "no job runs `just audit`");
+        for job in audits {
+            assert!(
+                matches!(job.trigger, Trigger::AnyOf([Filter::Deny])),
+                "job `{}` runs `just audit` on {:?}",
+                job.id,
+                job.trigger
+            );
         }
     }
 }
