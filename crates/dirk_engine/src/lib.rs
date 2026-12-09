@@ -460,15 +460,12 @@ impl Engine {
     }
 }
 
-/// Builds an owned report of `err`, including every cause in its chain.
-///
-/// Engine errors already display their direct source, so only deeper causes
-/// are appended.
+/// Builds an owned report of `err`, including every cause in its chain once.
 fn error_report(err: &Error) -> anyhow::Error {
     use std::{error::Error as _, fmt::Write as _};
 
     let mut message = err.to_string();
-    let mut cause = err.source().and_then(std::error::Error::source);
+    let mut cause = err.source();
     while let Some(inner) = cause {
         let _ = write!(message, ": {inner}");
         cause = inner.source();

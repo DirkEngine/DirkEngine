@@ -4,7 +4,7 @@ use dirk_input::{
     ButtonState, InputEvent, LogicalKey, Modifiers, NamedKey, NormalizedDelta, NormalizedPosition,
     PointerButton, ScrollUnit,
 };
-use tracing::{debug, error, trace};
+use tracing::{debug, trace};
 use winit::{
     application::ApplicationHandler,
     event::{ElementState, MouseScrollDelta, WindowEvent},
@@ -346,7 +346,6 @@ impl ApplicationHandler for PlatformHandler {
                 self.main_window_created = true;
             }
             Err(err) => {
-                error!("Failed to create main window: {err:#}");
                 self.error = Some(err);
                 event_loop.exit();
             }

@@ -9,24 +9,24 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[derive(Debug, Error)]
 pub enum Error {
     /// An error returned by Vulkan
-    #[error("Vulkan error: {0}")]
+    #[error("Vulkan error")]
     VulkanError(#[from] ash::vk::Result),
     /// An error occuring during the allocation of a GPU object
-    #[error("Allocation error: {0}")]
+    #[error("Allocation error")]
     Allocation(#[from] gpu_allocator::AllocationError),
 
     /// An error loading Vulkan function
-    #[error("Error loading Vulkan functions: {0}")]
+    #[error("Error loading Vulkan functions")]
     Loading(#[from] ash::LoadingError),
     /// Error produced by the [`dirk_platform`] crate.
-    #[error("platform error: {0}")]
+    #[error("platform error")]
     Platform(#[from] dirk_platform::Error),
     /// Error produced by the [`dirk_assets`] crate.
-    #[error("assets error: {0}")]
+    #[error("assets error")]
     AssetError(#[from] dirk_assets::Error),
     /// Error produced by the egui Vulkan renderer.
     #[cfg(feature = "editor")]
-    #[error("egui renderer error: {0}")]
+    #[error("egui renderer error")]
     EguiRenderer(#[from] egui_ash_renderer::RendererError),
 
     /// If no physical device is found

@@ -518,10 +518,10 @@ mod errors {
     }
 
     #[test]
-    fn asset_load_error_display_includes_source() {
+    fn asset_load_error_chain_includes_source_once() {
         let source = anyhow::anyhow!("gltf parse failed");
-        let msg = Error::AssetLoadError(source).to_string();
-        assert!(msg.contains("gltf parse failed"));
+        let err = anyhow::Error::from(Error::AssetLoadError(source));
+        assert_eq!(format!("{err:#}"), "Asset load error: gltf parse failed");
     }
 
     #[test]

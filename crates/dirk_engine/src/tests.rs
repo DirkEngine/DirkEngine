@@ -162,6 +162,23 @@ impl Subsystem for RuntimeFailingSubsystem {
     }
 }
 
+struct TickFailingSubsystem;
+
+impl Subsystem for TickFailingSubsystem {
+    fn name(&self) -> &'static str {
+        "failing"
+    }
+
+    fn tick(
+        &mut self,
+        _delta_time: f64,
+        _handle: &EngineHandle,
+        _universe: &Universe,
+    ) -> anyhow::Result<()> {
+        anyhow::bail!("boom")
+    }
+}
+
 struct PartiallyFailingPlugin;
 
 impl EnginePlugin for PartiallyFailingPlugin {
@@ -385,9 +402,20 @@ fn failed_plugin_registration_poison_builder() {
 #[test]
 fn runtime_error_is_returned_after_shutdown() {
     let engine = engine_with_subsystems(vec![Box::new(RuntimeFailingSubsystem)]);
-    let err = engine.run().expect_err("runtime failure must reach caller");
+    let err = anyhow::Error::from(engine.run().expect_err("runtime failure must reach caller"));
     assert!(err.to_string().contains("runtime failure"));
     assert!(format!("{err:#}").contains("runtime fault"));
+}
+
+#[test]
+fn tick_error_chain_prints_each_cause_once() {
+    let engine = engine_with_subsystems(vec![Box::new(TickFailingSubsystem)]);
+    let err = anyhow::Error::from(engine.run().expect_err("tick failure must reach caller"))
+        .context("run new engine");
+    assert_eq!(
+        format!("{err:#}"),
+        "run new engine: engine failed while ticking: subsystem failing failed tick: boom"
+    );
 }
 
 #[test]
