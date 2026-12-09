@@ -231,3 +231,27 @@ fn editor_plugin_registers_builtin_editor_subsystem() -> anyhow::Result<()> {
     assert!(services.window_titles().contains(&"Engine".to_owned()));
     Ok(())
 }
+
+#[test]
+fn engine_window_shows_no_fps_for_a_zero_delta() -> anyhow::Result<()> {
+    let services = crate::EditorServices::new();
+    services.add_window(crate::EngineDiagnosticsWindow);
+    let handle = test_handle();
+    let universe = dirk_universe::Universe::builder().build();
+    let frame = dirk_engine::editor::EditorRenderContext::new(0.0, &handle);
+
+    let output = services.render_ui(&egui::Context::default(), egui_input(), &frame, &universe)?;
+    let fps = output
+        .shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(text) if text.galley.text().starts_with("fps: ") => {
+                Some(text.galley.text().to_owned())
+            }
+            _ => None,
+        })
+        .expect("the engine window should show an fps label");
+    output.drop_without_applying_deltas();
+    assert_eq!(fps, "fps: -");
+    Ok(())
+}
