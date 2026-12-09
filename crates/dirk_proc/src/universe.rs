@@ -160,8 +160,9 @@ fn get_arg_names_from_sig(sig: &syn::Signature) -> syn::Result<Vec<TokenStream>>
         .collect()
 }
 
-pub fn derive_system(input: &DeriveInput) -> TokenStream {
+pub fn derive_system(input: &DeriveInput) -> syn::Result<TokenStream> {
     let ident = &input.ident;
+    let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
 
     let mut attr_name = None;
     for attr in &input.attrs {
@@ -171,20 +172,58 @@ pub fn derive_system(input: &DeriveInput) -> TokenStream {
                     let value = meta.value()?;
                     let s: LitStr = value.parse()?;
                     attr_name = Some(s.value());
+                    Ok(())
+                } else {
+                    Err(meta.error("unknown `system` attribute key, expected `name`"))
                 }
-                Ok(())
-            })
-            .ok();
+            })?;
         }
     }
 
     let name = attr_name.unwrap_or_else(|| ident.to_string());
 
-    quote! {
-        impl System for #ident {
+    Ok(quote! {
+        impl #impl_generics System for #ident #ty_generics #where_clause {
             fn name() -> &'static str {
                 #name
             }
         }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use syn::parse_str;
+
+    fn input(source: &str) -> DeriveInput {
+        parse_str(source).expect("test input should parse")
+    }
+
+    #[test]
+    fn derive_system_rejects_malformed_attributes() {
+        for (source, message) in [
+            ("#[system(name = 42)] struct S;", "expected string literal"),
+            (
+                r#"#[system(nme = "x")] struct S;"#,
+                "unknown `system` attribute key",
+            ),
+            ("#[system] struct S;", "expected attribute arguments"),
+        ] {
+            let err = derive_system(&input(source)).expect_err(source);
+            assert!(err.to_string().contains(message), "{source}: {err}");
+        }
+    }
+
+    #[test]
+    fn derive_system_keeps_generics() {
+        let expansion = derive_system(&input("struct S<T: Clone>(T) where T: Send;"))
+            .expect("a generic system should derive");
+        let expected = quote! {
+            impl<T: Clone> System for S<T> where T: Send {
+                fn name() -> &'static str { "S" }
+            }
+        };
+        assert_eq!(expansion.to_string(), expected.to_string());
     }
 }
