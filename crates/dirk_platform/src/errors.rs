@@ -1,4 +1,4 @@
-use dirk_utils::LeafError;
+use dirk_utils::CausesOnce;
 use thiserror::Error;
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -12,7 +12,7 @@ pub enum Error {
     /// Wrapper type for event loop errors. These are essentially
     /// platform errors.
     #[error("Error in winit event loop")]
-    EventLoopError(#[source] LeafError<winit::error::EventLoopError>),
+    EventLoopError(#[source] CausesOnce<winit::error::EventLoopError>),
     /// Any errors to do with the window handle.
     #[error("Error fetching handle")]
     HandleError(#[from] winit::raw_window_handle::HandleError),
@@ -23,7 +23,7 @@ pub enum Error {
 
 impl From<winit::error::EventLoopError> for Error {
     fn from(value: winit::error::EventLoopError) -> Self {
-        Error::EventLoopError(LeafError(value))
+        Error::EventLoopError(CausesOnce(value))
     }
 }
 

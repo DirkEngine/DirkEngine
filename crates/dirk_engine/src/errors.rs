@@ -31,7 +31,7 @@ pub enum Error {
     },
     /// An error occurred when initializing the logger.
     #[error("failed to initialize logging")]
-    LoggerFailure(#[from] piquel_log::InitError),
+    LoggerFailure(#[source] dirk_utils::CausesOnce<piquel_log::InitError>),
     /// When a plugin failed to register its build-time pieces.
     #[error("plugin `{name}` failed to build")]
     PluginBuildFailed {

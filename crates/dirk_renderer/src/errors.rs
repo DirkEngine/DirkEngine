@@ -1,5 +1,5 @@
 use ash::vk;
-use dirk_utils::LeafError;
+use dirk_utils::CausesOnce;
 use raw_window_handle::HandleError;
 use thiserror::Error;
 
@@ -18,7 +18,7 @@ pub enum Error {
 
     /// An error loading Vulkan function
     #[error("Error loading Vulkan functions")]
-    Loading(#[source] LeafError<ash::LoadingError>),
+    Loading(#[source] CausesOnce<ash::LoadingError>),
     /// Error produced by the [`dirk_platform`] crate.
     #[error("platform error")]
     Platform(#[from] dirk_platform::Error),
@@ -28,7 +28,7 @@ pub enum Error {
     /// Error produced by the egui Vulkan renderer.
     #[cfg(feature = "editor")]
     #[error("egui renderer error")]
-    EguiRenderer(#[source] LeafError<egui_ash_renderer::RendererError>),
+    EguiRenderer(#[source] CausesOnce<egui_ash_renderer::RendererError>),
 
     /// If no physical device is found
     #[error("no suitable graphics device found")]
@@ -108,14 +108,14 @@ pub enum Error {
 
 impl From<ash::LoadingError> for Error {
     fn from(value: ash::LoadingError) -> Self {
-        Error::Loading(LeafError(value))
+        Error::Loading(CausesOnce(value))
     }
 }
 
 #[cfg(feature = "editor")]
 impl From<egui_ash_renderer::RendererError> for Error {
     fn from(value: egui_ash_renderer::RendererError) -> Self {
-        Error::EguiRenderer(LeafError(value))
+        Error::EguiRenderer(CausesOnce(value))
     }
 }
 

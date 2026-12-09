@@ -49,10 +49,11 @@ Each crate with fallible operations has an `errors.rs` with one `thiserror`
 `#[source]` or `#[from]`, and wrap the errors of the crates below them, as the
 renderer's `Error::Platform` and `Error::AssetError` do. A variant's message
 never interpolates its source, or `anyhow`'s `{:#}` prints the cause twice.
-Some dependency errors break this themselves: winit's `OsError`, ash's
-`LoadingError` and egui-ash-renderer's `RendererError` print their source in
-their message and return it from `source()` too. Wrap those in
-`dirk_utils::LeafError`, which keeps the message and ends the chain there.
+Some dependency errors break this themselves, such as winit's `OsError`, ash's
+`LoadingError`, egui-ash-renderer's `RendererError` and piquel-log's
+`InitError`: they print their source in their message and return it from
+`source()` too. Wrap those in `dirk_utils::CausesOnce`, which keeps the
+message and skips the causes it already shows.
 A typed error's own `Display` shows only its message, even with `{:#}`: print
 its causes through `anyhow::Error` or, in `dirk_engine`, `Error::report`.
 `anyhow` is for the places where errors from many crates meet: plugin and

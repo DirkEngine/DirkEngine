@@ -7,6 +7,6 @@ Small utilities shared across the engine, with no engine systems of their own:
 - `Version`, a major, minor and patch version packed in the 10/10/12-bit
   layout of Vulkan's deprecated `VK_MAKE_VERSION`. A `Version` parses from and
   prints as `major.minor.patch`.
-- `LeafError`, which wraps a dependency error whose message already includes
-  its source and drops that source from the chain, so `anyhow`'s `{:#}`
-  prints the cause once.
+- `CausesOnce`, which wraps a dependency error whose message already includes
+  some of its sources and skips those in the chain, so `anyhow`'s `{:#}`
+  prints each cause once.

@@ -4,7 +4,7 @@ use dirk_input::{
     ButtonState, InputEvent, LogicalKey, Modifiers, NamedKey, NormalizedDelta, NormalizedPosition,
     PointerButton, ScrollUnit,
 };
-use dirk_utils::LeafError;
+use dirk_utils::CausesOnce;
 use tracing::{debug, trace};
 use winit::{
     application::ApplicationHandler,
@@ -65,7 +65,7 @@ impl PlatformHandler {
 
         let window = event_loop
             .create_window(window_attributes)
-            .map_err(LeafError)?;
+            .map_err(CausesOnce)?;
 
         let window = Window::new(window);
         let window_id = window.id();
