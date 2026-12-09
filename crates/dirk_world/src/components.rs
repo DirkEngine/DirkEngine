@@ -217,7 +217,7 @@ impl Transform {
     /// rotated up instead.
     #[must_use]
     pub fn view(&self) -> Mat4 {
-        let forward = self.forward();
+        let forward = self.forward().normalize();
         let up = if forward.cross(dirk_utils::UP_DIRECTION).length_squared() < 1e-8 {
             self.rotation_quat() * dirk_utils::UP_DIRECTION
         } else {
