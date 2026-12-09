@@ -181,6 +181,8 @@ impl Transform {
     }
 
     /// Returns the movement direction when an `input` is applied to `self`.
+    /// `input.x` moves to the view's right, `input.y` along
+    /// [`dirk_utils::UP_DIRECTION`] and `input.z` along [`Self::forward`].
     #[must_use]
     pub fn movement_direction(&self, input: glam::Vec3) -> glam::Vec3 {
         let forward = self.forward();
