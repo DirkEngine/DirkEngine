@@ -165,6 +165,11 @@ impl NamedKey {
             Self::Function(17) => egui::Key::F17,
             Self::Function(18) => egui::Key::F18,
             Self::Function(19) => egui::Key::F19,
+            Self::Function(20) => egui::Key::F20,
+            Self::Function(21) => egui::Key::F21,
+            Self::Function(22) => egui::Key::F22,
+            Self::Function(23) => egui::Key::F23,
+            Self::Function(24) => egui::Key::F24,
             Self::Function(_) => return None,
         })
     }
@@ -414,6 +419,11 @@ fn logical_key(key: egui::Key) -> Option<LogicalKey> {
         egui::Key::F17 => LogicalKey::Named(NamedKey::Function(17)),
         egui::Key::F18 => LogicalKey::Named(NamedKey::Function(18)),
         egui::Key::F19 => LogicalKey::Named(NamedKey::Function(19)),
+        egui::Key::F20 => LogicalKey::Named(NamedKey::Function(20)),
+        egui::Key::F21 => LogicalKey::Named(NamedKey::Function(21)),
+        egui::Key::F22 => LogicalKey::Named(NamedKey::Function(22)),
+        egui::Key::F23 => LogicalKey::Named(NamedKey::Function(23)),
+        egui::Key::F24 => LogicalKey::Named(NamedKey::Function(24)),
         _ => return None, // TODO: other keys
     })
 }
@@ -487,7 +497,7 @@ mod tests {
 
     #[test]
     fn every_function_key_round_trips_through_egui() {
-        for number in 1..=19 {
+        for number in 1..=24 {
             let key = NamedKey::Function(number);
             let egui_key = key.to_egui().expect("egui has the key");
             assert_eq!(
