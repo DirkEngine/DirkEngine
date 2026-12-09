@@ -25,6 +25,3 @@ glam.workspace = true
 
 [lints]
 workspace = true
-
-[features]
-editor = []

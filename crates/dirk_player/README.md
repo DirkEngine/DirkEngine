@@ -9,11 +9,12 @@ for other subsystem factories:
 
 - `PlayerRegistry`, which creates, removes and looks up players.
 - `PlayerInputSender`, which sends a `dirk_input::InputEvent` to one player.
-  With the `editor` feature, the editor's viewports send their input through
-  it.
-- Without the `editor` feature, `PlayerPresentationAssignments`, which maps
-  each platform window to the player it shows. The subsystem sends each
-  window's input to its player.
+  In editor builds (`dirk_renderer`'s `editor` feature), the editor's
+  viewports send their input through it.
+- `PlayerPresentationAssignments`, which maps each platform window to the
+  player it shows. The subsystem sends each window's input to its player.
+  Without the editor the renderer assigns a player to each window; in editor
+  builds nothing does, and the editor's viewports route input instead.
 
 ## Spawn a player
 
