@@ -38,11 +38,12 @@ pub(crate) const CI: Ci<Filter> = Ci {
         Job {
             id: "checks",
             trigger: Trigger::AnyOf(&[Filter::Rust, Filter::Deny]),
-            recipes: &[
-                here(&["just", "fmt-check"]),
-                here(&["just", "unused"]),
-                here(&["just", "audit"]),
-            ],
+            recipes: &[here(&["just", "fmt-check"]), here(&["just", "unused"])],
+        },
+        Job {
+            id: "audit",
+            trigger: Trigger::AnyOf(&[Filter::Deny]),
+            recipes: &[here(&["just", "audit"])],
         },
         Job {
             id: "rust",
@@ -77,11 +78,36 @@ pub(crate) const CI: Ci<Filter> = Ci {
 mod tests {
     use std::path::Path;
 
+    use sourceorigin_standard::check_changed::Trigger;
+
+    use super::Filter;
+
     /// Fails until the table, ci.yml and filters.yml agree.
     #[test]
     fn ci_matches_the_workflow() {
         super::CI
             .check_workflow(Path::new(crate::ROOT))
             .expect("the CI table matches ci.yml and filters.yml");
+    }
+
+    /// Fails when `just audit` is in a job that starts on more than a `deny`
+    /// change: CI audits only those, and `ci_matches_the_workflow` can't see
+    /// a step's `if:` that would narrow a broader job.
+    #[test]
+    fn audit_starts_only_on_deny_changes() {
+        for job in super::CI.jobs {
+            if job
+                .recipes
+                .iter()
+                .any(|recipe| recipe.command == ["just", "audit"])
+            {
+                assert!(
+                    matches!(job.trigger, Trigger::AnyOf([Filter::Deny])),
+                    "job `{}` runs `just audit` on {:?}",
+                    job.id,
+                    job.trigger
+                );
+            }
+        }
     }
 }
