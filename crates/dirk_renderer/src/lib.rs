@@ -72,7 +72,7 @@ mod pipeline;
 mod shaders;
 
 mod viewport;
-use viewport::{Viewport, ViewportSettings};
+use viewport::{PendingCameras, Viewport, ViewportSettings};
 
 #[cfg(feature = "editor")]
 mod viewport_editor;
@@ -205,6 +205,8 @@ struct Renderer {
     viewport_editor: ViewportEditor,
     /// Player-owned internal scene render outputs.
     viewports: HashMap<PlayerId, Viewport>,
+    /// Cameras whose player's viewport doesn't exist yet.
+    pending_cameras: PendingCameras,
 
     frames: [Frame; MAX_FRAMES_IN_FLIGHT],
     current_frame: Arc<AtomicUsize>,
@@ -389,6 +391,7 @@ impl Renderer {
             presentation_assignments,
             scene_manager,
             viewports: HashMap::new(),
+            pending_cameras: PendingCameras::default(),
             models,
             #[cfg(feature = "editor")]
             egui,
@@ -506,7 +509,7 @@ impl Renderer {
             #[cfg(feature = "editor")]
             self.viewport_editor.remove_viewport(event.id, &self.editor);
 
-            let viewport = Viewport::new(
+            let mut viewport = Viewport::new(
                 &self.render_device,
                 event.id,
                 ViewportSettings::new(
@@ -517,6 +520,9 @@ impl Renderer {
                     self.render_device.properties.surface_format.format,
                 ),
             )?;
+            if let Some(camera) = self.pending_cameras.take(event.id) {
+                viewport.bind_camera(camera, self.scene_manager.entity_world(camera));
+            }
             #[cfg(feature = "editor")]
             self.viewport_editor
                 .add_viewport(event.id, &viewport, &self.editor, &mut self.egui)?;
@@ -527,6 +533,7 @@ impl Renderer {
             #[cfg(feature = "editor")]
             self.viewport_editor.remove_viewport(event.id, &self.editor);
             self.viewports.remove(&event.id);
+            self.pending_cameras.take(event.id);
         }
 
         let mut commands = Vec::new();
@@ -1014,8 +1021,9 @@ impl Renderer {
     fn bind_viewport_to_entity(&mut self, player: PlayerId, entity: Entity) {
         let world = self.scene_manager.entity_world(entity);
         if let Some(viewport) = self.viewports.get_mut(&player) {
-            viewport.camera = Some(entity);
-            viewport.world = world;
+            viewport.bind_camera(entity, world);
+        } else {
+            self.pending_cameras.remember(player, entity);
         }
     }
     fn update_viewport_world_for_camera(&mut self, camera: Entity, world: WorldId) {
@@ -1026,6 +1034,7 @@ impl Renderer {
         }
     }
     fn clear_viewports_for_camera(&mut self, camera: Entity) {
+        self.pending_cameras.forget_camera(camera);
         for viewport in self.viewports.values_mut() {
             if viewport.camera == Some(camera) {
                 viewport.camera = None;

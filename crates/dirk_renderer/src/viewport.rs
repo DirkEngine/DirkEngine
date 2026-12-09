@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use ash::vk;
 use dirk_player::PlayerId;
 use dirk_universe::{Entity, WorldId};
@@ -76,6 +78,11 @@ impl Viewport {
     )]
     pub fn output_view(&self) -> vk::ImageView {
         self.output.view()
+    }
+    /// Renders this viewport from `camera`, which lives in `world`.
+    pub fn bind_camera(&mut self, camera: Entity, world: Option<WorldId>) {
+        self.camera = Some(camera);
+        self.world = world;
     }
     pub fn is_renderable(&self) -> bool {
         self.world.is_some() && self.camera.is_some()
@@ -202,5 +209,55 @@ impl ViewportSettings {
             },
             ..self
         }
+    }
+}
+
+/// Cameras bound to players whose viewport doesn't exist yet.
+///
+/// A camera can reach the renderer before its player's `PlayerSpawned`
+/// event does. The renderer remembers it here and binds it when it creates
+/// the player's viewport.
+#[derive(Default)]
+pub(crate) struct PendingCameras(HashMap<PlayerId, Entity>);
+
+impl PendingCameras {
+    /// Remembers `camera` for `player`, replacing the camera remembered
+    /// for it before.
+    pub fn remember(&mut self, player: PlayerId, camera: Entity) {
+        self.0.insert(player, camera);
+    }
+    /// Takes the camera remembered for `player`, to bind to the viewport
+    /// just created for it or to forget it once the player despawns.
+    pub fn take(&mut self, player: PlayerId) -> Option<Entity> {
+        self.0.remove(&player)
+    }
+    /// Forgets `camera` for every player it is remembered for, once its
+    /// binding is cleared.
+    pub fn forget_camera(&mut self, camera: Entity) {
+        self.0.retain(|_, pending| *pending != camera);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn forgetting_a_camera_forgets_it_for_every_player_and_keeps_the_others() {
+        let first = PlayerId::default();
+        let second = first + 1;
+        let third = second + 1;
+        let camera = Entity::default() + 1;
+        let other = camera + 1;
+        let mut pending = PendingCameras::default();
+        pending.remember(first, camera);
+        pending.remember(second, camera);
+        pending.remember(third, other);
+
+        pending.forget_camera(camera);
+
+        assert_eq!(pending.take(first), None);
+        assert_eq!(pending.take(second), None);
+        assert_eq!(pending.take(third), Some(other));
     }
 }
