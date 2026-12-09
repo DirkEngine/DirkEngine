@@ -208,6 +208,17 @@ pub fn system_trait(_attr: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// # Examples
 ///
+/// ## A generic system
+///
+/// ```rust
+/// # pub trait System: 'static { fn name() -> &'static str; }
+/// # use dirk_proc::System;
+/// #[derive(System)]
+/// struct Cache<T>(Vec<T>);
+///
+/// assert_eq!(Cache::<u32>::name(), "Cache");
+/// ```
+///
 /// ## Using the default (type name) as the system name
 ///
 /// ```rust

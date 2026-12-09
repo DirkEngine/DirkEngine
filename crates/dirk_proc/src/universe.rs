@@ -1,6 +1,6 @@
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
-use syn::{DeriveInput, FnArg, ItemTrait, LitStr, Pat, TraitItem, TypeParamBound};
+use syn::{DeriveInput, FnArg, ItemTrait, LitStr, Pat, TraitItem, TypeParamBound, parse_quote};
 
 // this function is long because of the quote & the documentation.
 #[expect(
@@ -162,21 +162,38 @@ fn get_arg_names_from_sig(sig: &syn::Signature) -> syn::Result<Vec<TokenStream>>
 
 pub fn derive_system(input: &DeriveInput) -> syn::Result<TokenStream> {
     let ident = &input.ident;
-    let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
+    let mut generics = input.generics.clone();
+    if !generics.params.is_empty() {
+        generics
+            .make_where_clause()
+            .predicates
+            .push(parse_quote!(Self: 'static));
+    }
+    let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
 
     let mut attr_name = None;
     for attr in &input.attrs {
         if attr.path().is_ident("system") {
+            let mut keys = 0;
             attr.parse_nested_meta(|meta| {
-                if meta.path.is_ident("name") {
-                    let value = meta.value()?;
-                    let s: LitStr = value.parse()?;
-                    attr_name = Some(s.value());
-                    Ok(())
-                } else {
-                    Err(meta.error("unknown `system` attribute key, expected `name`"))
+                keys += 1;
+                if !meta.path.is_ident("name") {
+                    return Err(meta.error("unknown `system` attribute key, expected `name`"));
                 }
+                if attr_name.is_some() {
+                    return Err(meta.error("duplicate `name` in `system` attributes"));
+                }
+                let value = meta.value()?;
+                let s: LitStr = value.parse()?;
+                attr_name = Some(s.value());
+                Ok(())
             })?;
+            if keys == 0 {
+                return Err(syn::Error::new_spanned(
+                    attr,
+                    "expected `name` in `#[system(...)]`",
+                ));
+            }
         }
     }
 
@@ -209,6 +226,11 @@ mod tests {
                 "unknown `system` attribute key",
             ),
             ("#[system] struct S;", "expected attribute arguments"),
+            ("#[system()] struct S;", "expected `name`"),
+            (
+                r#"#[system(name = "a", name = "b")] struct S;"#,
+                "duplicate `name`",
+            ),
         ] {
             let err = derive_system(&input(source)).expect_err(source);
             assert!(err.to_string().contains(message), "{source}: {err}");
@@ -220,7 +242,7 @@ mod tests {
         let expansion = derive_system(&input("struct S<T: Clone>(T) where T: Send;"))
             .expect("a generic system should derive");
         let expected = quote! {
-            impl<T: Clone> System for S<T> where T: Send {
+            impl<T: Clone> System for S<T> where T: Send, Self: 'static {
                 fn name() -> &'static str { "S" }
             }
         };
