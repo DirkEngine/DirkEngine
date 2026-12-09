@@ -1,7 +1,7 @@
 # Continuous integration for DirkEngine.
 #
-#   checks   -> formatting, unused dependencies and the dependency audit,
-#               which compile nothing
+#   checks   -> formatting and unused dependencies, which compile nothing
+#   audit    -> the dependency audit, when the dependencies or workflows change
 #   rust     -> clippy on every target (tests included), tests, and the debug
 #               build, with every feature and with no default features, on
 #               Linux and macOS (the platform layer differs); Linux also runs
@@ -85,11 +85,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: taiki-e/install-action@3f74d7c16a4242f1c95561e98edc25d36adb4375 # v2
         with:
-          tool: just,cargo-machete,cargo-deny
+          tool: just,cargo-machete
       - run: just fmt-check
       - run: just unused
-      - if: needs.changes.outputs.deny == 'true'
-        run: just audit
+
+  audit:
+    name: audit
+    needs: changes
+    if: needs.changes.outputs.deny == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: taiki-e/install-action@3f74d7c16a4242f1c95561e98edc25d36adb4375 # v2
+        with:
+          tool: just,cargo-deny
+      - run: just audit
 
   # Clippy runs first so lint failures report early; the tests then reuse the
   # dependencies it compiled for build scripts and proc macros.
@@ -156,6 +167,7 @@ jobs:
     needs:
       - changes
       - checks
+      - audit
       - rust
       - standard
     runs-on: ubuntu-latest
@@ -163,5 +175,5 @@ jobs:
     steps:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
         with:
-          allowed-skips: checks, rust
+          allowed-skips: checks, audit, rust
           jobs: ${{ toJSON(needs) }}
