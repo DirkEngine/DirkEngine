@@ -1,11 +1,11 @@
 use std::{error::Error, fmt};
 
-/// Wraps a dependency error whose `Display` already prints some of its
-/// sources, such as winit's `OsError`. It prints the wrapped error's message,
-/// and its source is the first cause in the wrapped error's chain that the
-/// message doesn't already show, so `anyhow`'s `{:#}` prints each cause once.
-/// Hold it in a variant's `#[source]` field and reach the typed error through
-/// `.0`.
+/// Wraps a dependency error whose `Display` ends with its source's message,
+/// such as winit's `OsError`. It prints the wrapped error's message, and its
+/// source is the first cause in the wrapped error's chain that the message
+/// doesn't already end with, so `anyhow`'s `{:#}` doesn't repeat those
+/// causes. Hold it in a variant's `#[source]` field and reach the typed error
+/// through `.0`.
 #[derive(Debug)]
 pub struct CausesOnce<E>(pub E);
 
@@ -19,7 +19,7 @@ impl<E: Error> Error for CausesOnce<E> {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         let message = self.0.to_string();
         std::iter::successors(self.0.source(), |&cause| cause.source())
-            .find(|cause| !message.contains(&cause.to_string()))
+            .find(|cause| !message.ends_with(&cause.to_string()))
     }
 }
 
