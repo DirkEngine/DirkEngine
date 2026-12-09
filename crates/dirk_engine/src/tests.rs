@@ -419,6 +419,20 @@ fn tick_error_chain_prints_each_cause_once() {
 }
 
 #[test]
+fn runtime_and_shutdown_failures_print_each_cause_once() {
+    let engine = engine_with_subsystems(vec![
+        Box::new(ShutdownFailingSubsystem),
+        Box::new(RuntimeFailingSubsystem),
+    ]);
+    let err = anyhow::Error::from(engine.run().expect_err("runtime failure must reach caller"));
+    assert_eq!(
+        format!("{err:#}"),
+        "engine reported a runtime failure: engine shutdown also failed: \
+         subsystem shutdown-failing failed shutdown: shutdown failed: runtime fault"
+    );
+}
+
+#[test]
 fn manually_driven_engine_can_take_runtime_error() -> Result<()> {
     let mut engine = engine_with_subsystems(vec![Box::new(RuntimeFailingSubsystem)]);
     assert_eq!(engine.tick()?, EngineStatus::Error);
@@ -770,7 +784,7 @@ fn startup_error_report_keeps_nested_causes() {
         source: anyhow::anyhow!("root cause").context("outer context"),
     };
     assert_eq!(
-        crate::error_report(&err).to_string(),
+        err.report().to_string(),
         "subsystem nested failed start: outer context: root cause"
     );
 }

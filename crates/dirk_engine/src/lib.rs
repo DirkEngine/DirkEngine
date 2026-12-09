@@ -244,7 +244,7 @@ impl Engine {
         self.lifecycle = EngineLifecycle::Starting;
         self.state.set_status(EngineStatus::Starting);
 
-        let result = (|| {
+        let result: Result<()> = (|| {
             for subsystem in &mut self.subsystems {
                 subsystem
                     .start(&self.handle)
@@ -263,7 +263,7 @@ impl Engine {
             self.lifecycle = EngineLifecycle::Failed;
             // The typed error goes to the caller; keep a report of it so
             // `take_error` observes the failure like any other terminal error.
-            self.request_exit(Some(error_report(err)));
+            self.request_exit(Some(err.report()));
             return result;
         }
 
@@ -289,9 +289,10 @@ impl Engine {
         if let Some(error) = self.take_error() {
             let source = match shutdown_result {
                 Ok(()) => error,
-                Err(shutdown_error) => {
-                    error.context(format!("engine shutdown also failed: {shutdown_error:#}"))
-                }
+                Err(shutdown_error) => error.context(format!(
+                    "engine shutdown also failed: {:#}",
+                    shutdown_error.report()
+                )),
             };
             return Err(Error::RuntimeFailed { source });
         }
@@ -404,7 +405,7 @@ impl Engine {
                 if first_error.is_none() {
                     first_error = Some(err);
                 } else {
-                    error!("additional engine shutdown failure: {err:#}");
+                    error!("additional engine shutdown failure: {:#}", err.report());
                 }
             }
         }
@@ -460,25 +461,12 @@ impl Engine {
     }
 }
 
-/// Builds an owned report of `err`, including every cause in its chain once.
-fn error_report(err: &Error) -> anyhow::Error {
-    use std::{error::Error as _, fmt::Write as _};
-
-    let mut message = err.to_string();
-    let mut cause = err.source();
-    while let Some(inner) = cause {
-        let _ = write!(message, ": {inner}");
-        cause = inner.source();
-    }
-    anyhow::Error::msg(message)
-}
-
 impl Drop for Engine {
     fn drop(&mut self) {
         if self.lifecycle != EngineLifecycle::Shutdown
             && let Err(err) = self.shutdown()
         {
-            error!("engine shutdown failed: {err:#}");
+            error!("engine shutdown failed: {:#}", err.report());
         }
 
         let _ = &self.logger;

@@ -150,3 +150,20 @@ pub enum Error {
     #[error("engine failed while shutting down")]
     ShutdownFailed(#[source] anyhow::Error),
 }
+
+impl Error {
+    /// Builds an owned report of this error, with every cause in its chain
+    /// once. Format a typed error through it: its own `Display` shows only
+    /// its message, even with `{:#}`.
+    pub(crate) fn report(&self) -> anyhow::Error {
+        use std::{error::Error as _, fmt::Write as _};
+
+        let mut message = self.to_string();
+        let mut cause = self.source();
+        while let Some(inner) = cause {
+            let _ = write!(message, ": {inner}");
+            cause = inner.source();
+        }
+        anyhow::Error::msg(message)
+    }
+}
