@@ -11,7 +11,6 @@ use dirk_universe::{
     systems::{ComponentSystem, System},
 };
 use glam::{Mat4, Quat, Vec3};
-use tracing::warn;
 
 /// Marks an entity as having a renderable mesh.
 ///
@@ -212,19 +211,19 @@ impl Transform {
 
     /// Builds a **right-handed** view matrix for a camera placed at this
     /// transform, looking in the [`forward`](Self::forward) direction.
+    ///
+    /// The view keeps [`UP_DIRECTION`](dirk_utils::UP_DIRECTION) up. A camera
+    /// looking straight up or down, where that is undefined, uses its own
+    /// rotated up instead.
+    #[must_use]
     pub fn view(&self) -> Mat4 {
-        let forward = self.forward();
-        if forward.cross(dirk_utils::UP_DIRECTION).length() < 1e-4 {
-            warn!(
-                "camera forward {:?} is parallel to UP — view matrix will be NaN",
-                forward
-            );
-        }
-        glam::camera::rh::view::look_at_mat4(
-            self.location,
-            self.location + forward,
-            dirk_utils::UP_DIRECTION,
-        )
+        let forward = self.forward().normalize();
+        let up = if forward.cross(dirk_utils::UP_DIRECTION).length_squared() < 1e-8 {
+            self.rotation_quat() * dirk_utils::UP_DIRECTION
+        } else {
+            dirk_utils::UP_DIRECTION
+        };
+        glam::camera::rh::view::look_to_mat4(self.location, forward, up)
     }
 }
 
@@ -272,6 +271,18 @@ mod tests {
         after.rotate_by_pointer_delta(glam::dvec2(0.0, -1.0), 0.1);
 
         assert!(clip(&after, ahead).y > 0.0);
+    }
+
+    #[test]
+    fn a_camera_looking_straight_down_renders_what_lies_below() {
+        let camera = Transform {
+            rotation: Quat::from_rotation_x(std::f32::consts::FRAC_PI_2),
+            ..Transform::default()
+        };
+        let below = clip(&camera, camera.forward() * 10.0);
+
+        assert!(camera.view().is_finite());
+        assert!(below.w > 0.0 && below.x.abs() < below.w && below.y.abs() < below.w);
     }
 
     #[test]
