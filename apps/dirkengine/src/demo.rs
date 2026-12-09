@@ -115,8 +115,7 @@ mod tests {
     #[test]
     fn the_demo_camera_sees_its_test_world() {
         let camera = Demo::camera();
-        let proj =
-            glam::camera::rh::proj::vulkan::perspective(PI / 4.0, 16.0 / 9.0, 0.1, 100_000.0);
+        let proj = dirk_world::projection::Projection::default().matrix(16.0 / 9.0);
 
         for point in [Demo::SHREK_LOCATION, Demo::DUCK_LOCATION] {
             let clip = proj * camera.view() * point.extend(1.0);

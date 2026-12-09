@@ -4,6 +4,7 @@ use dirk_assets::AssetRegistry;
 use dirk_universe::Universe;
 
 pub mod components;
+pub mod projection;
 use components::ModelUploadSystem;
 
 /// Registers world-specific ECS systems.

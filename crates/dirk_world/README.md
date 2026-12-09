@@ -8,6 +8,8 @@ what it looks like. It is not the ECS's `World`, which lives in
   scale.
 - `components::Renderable` draws an entity with a model asset, named by its
   `.dirkasset` handle.
+- `projection::Projection` is a camera's perspective projection. Its default
+  is the one the renderer draws every viewport with.
 
 Register `WorldPlugin` with an `EngineBuilder` to install the world's ECS
 systems. It registers `AssetsPlugin` too. When a `Renderable` is added to an
