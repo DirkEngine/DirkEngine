@@ -11,6 +11,7 @@
 //! | `handle` | `get`/`take` semantics, clone sharing, drop event |
 //! | `dirk_asset_validation` | All failure branches + success branch |
 //! | `registry` | Isolated root, cache, concurrency and generation lifecycles |
+//! | `shipped_assets` | Every asset under the repository's `assets/` loads |
 //!
 //! # Placement
 //!
@@ -1137,6 +1138,31 @@ mod registry {
             assert_eq!(event.handle, id);
             assert_eq!(event.generation, generation);
             assert!(!registry.inner.loaded_assets.read().contains_key(&id));
+        }
+    }
+}
+
+#[cfg(test)]
+mod shipped_assets {
+    use super::*;
+    use std::path::Path;
+
+    /// Loads every model the repository ships, so an asset the engine can't
+    /// load fails here instead of when someone picks it.
+    #[test]
+    fn every_shipped_model_loads() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+        let workers = WorkerPool::new("asset-test");
+        let events = EventManager::new(workers.clone());
+        let registry = AssetRegistry::init_at(&events, workers, root)
+            .expect("the registry should open the repository's assets");
+        let handles: Vec<AssetHandle> = registry.inner.assets.keys().cloned().collect();
+        assert!(!handles.is_empty(), "the repository should ship assets");
+
+        for handle in handles {
+            if let Err(error) = wait_for_load(registry.load_asset::<Model>(&handle)) {
+                panic!("{handle} should load: {error:?}");
+            }
         }
     }
 }
