@@ -34,6 +34,11 @@ struct Demo {
 }
 
 impl Demo {
+    /// Where the test world's Shrek stands.
+    const SHREK_LOCATION: glam::Vec3 = glam::Vec3::ZERO;
+    /// Where the test world's duck stands.
+    const DUCK_LOCATION: glam::Vec3 = glam::Vec3::new(100.0, 0.0, 0.0);
+
     /// Returns the transform of the demo's player camera, which looks down at
     /// the test world.
     fn camera() -> dirk_world::components::Transform {
@@ -82,7 +87,7 @@ fn create_test_world(cmd: &mut CommandBuffer) -> dirk_universe::WorldId {
 
     let shrek_builder = Entity::builder()
         .with_component(Transform {
-            location: glam::Vec3::ZERO,
+            location: Demo::SHREK_LOCATION,
             rotation: glam::Quat::IDENTITY,
             scale: glam::Vec3::splat(1.),
         })
@@ -90,7 +95,7 @@ fn create_test_world(cmd: &mut CommandBuffer) -> dirk_universe::WorldId {
 
     let duck_builder = Entity::builder()
         .with_component(Transform {
-            location: glam::vec3(100., 0., 0.),
+            location: Demo::DUCK_LOCATION,
             rotation: glam::Quat::IDENTITY,
             scale: glam::Vec3::splat(1.),
         })
@@ -113,7 +118,7 @@ mod tests {
         let proj =
             glam::camera::rh::proj::vulkan::perspective(PI / 4.0, 16.0 / 9.0, 0.1, 100_000.0);
 
-        for point in [glam::Vec3::ZERO, glam::vec3(100.0, 0.0, 0.0)] {
+        for point in [Demo::SHREK_LOCATION, Demo::DUCK_LOCATION] {
             let clip = proj * camera.view() * point.extend(1.0);
             assert!(
                 clip.w > 0.0 && clip.x.abs() < clip.w && clip.y.abs() < clip.w,

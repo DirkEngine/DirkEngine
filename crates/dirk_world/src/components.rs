@@ -265,7 +265,7 @@ mod tests {
     #[test]
     fn moving_the_pointer_up_tilts_the_view_up() {
         let before = Transform::default();
-        let ahead = before.movement_direction(Vec3::Z) * 10.0;
+        let ahead = before.forward() * 10.0;
         let mut after = before.clone();
         after.rotate_by_pointer_delta(glam::dvec2(0.0, -1.0), 0.1);
 
