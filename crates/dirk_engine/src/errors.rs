@@ -23,7 +23,7 @@ pub enum Error {
         name: &'static str,
     },
     /// A subsystem reported a terminal runtime failure through its engine handle.
-    #[error("engine reported a runtime failure: {source}")]
+    #[error("engine reported a runtime failure")]
     RuntimeFailed {
         /// The reported failure.
         #[source]
@@ -68,7 +68,7 @@ pub enum Error {
         type_name: &'static str,
     },
     /// When an engine subsystem failed to tick.
-    #[error("subsystem {name} failed tick: {source}")]
+    #[error("subsystem {name} failed tick")]
     SubsystemFailedTick {
         /// The name of the subsystem.
         name: &'static str,
@@ -77,7 +77,7 @@ pub enum Error {
         source: anyhow::Error,
     },
     /// When an engine subsystem failed to start.
-    #[error("subsystem {name} failed start: {source}")]
+    #[error("subsystem {name} failed start")]
     SubsystemFailedStart {
         /// The name of the subsystem.
         name: &'static str,
@@ -86,7 +86,7 @@ pub enum Error {
         source: anyhow::Error,
     },
     /// When an engine subsystem failed to shut down.
-    #[error("subsystem {name} failed shutdown: {source}")]
+    #[error("subsystem {name} failed shutdown")]
     SubsystemFailedShutdown {
         /// The name of the subsystem.
         name: &'static str,
@@ -95,11 +95,11 @@ pub enum Error {
         source: anyhow::Error,
     },
     /// When an engine subsystem failed to initialize.
-    #[error("subsystem failed to initialize: {0}")]
+    #[error("subsystem failed to initialize")]
     SubsystemFailedInit(#[source] anyhow::Error),
     /// When an editor subsystem failed to initialize.
     #[cfg(feature = "editor")]
-    #[error("editor subsystem `{type_name}` failed to initialize: {source}")]
+    #[error("editor subsystem `{type_name}` failed to initialize")]
     EditorSubsystemFailedInit {
         /// The concrete editor subsystem type name.
         type_name: &'static str,
@@ -109,7 +109,7 @@ pub enum Error {
     },
     /// When an editor subsystem failed to start.
     #[cfg(feature = "editor")]
-    #[error("editor subsystem {name} failed start: {source}")]
+    #[error("editor subsystem {name} failed start")]
     EditorSubsystemFailedStart {
         /// The name of the editor subsystem.
         name: &'static str,
@@ -119,7 +119,7 @@ pub enum Error {
     },
     /// When an editor subsystem failed to tick.
     #[cfg(feature = "editor")]
-    #[error("editor subsystem {name} failed tick: {source}")]
+    #[error("editor subsystem {name} failed tick")]
     EditorSubsystemFailedTick {
         /// The name of the editor subsystem.
         name: &'static str,
@@ -129,7 +129,7 @@ pub enum Error {
     },
     /// When an editor subsystem failed to shut down.
     #[cfg(feature = "editor")]
-    #[error("editor subsystem {name} failed shutdown: {source}")]
+    #[error("editor subsystem {name} failed shutdown")]
     EditorSubsystemFailedShutdown {
         /// The name of the editor subsystem.
         name: &'static str,
@@ -138,15 +138,32 @@ pub enum Error {
         source: anyhow::Error,
     },
     /// When operating system signal handlers failed to initialize.
-    #[error("failed to initialize operating system signal handlers: {0}")]
+    #[error("failed to initialize operating system signal handlers")]
     SignalHandlerInitFailed(#[source] anyhow::Error),
     /// An error occurred while starting.
-    #[error("engine failed to start: {0}")]
+    #[error("engine failed to start")]
     StartFailed(#[source] anyhow::Error),
     /// An error occurred while ticking.
-    #[error("engine failed while ticking: {0}")]
+    #[error("engine failed while ticking")]
     TickFailed(#[source] anyhow::Error),
     /// An error occurred while shutting down.
-    #[error("engine failed while shutting down: {0}")]
+    #[error("engine failed while shutting down")]
     ShutdownFailed(#[source] anyhow::Error),
+}
+
+impl Error {
+    /// Builds an owned report of this error, with every cause in its chain
+    /// once. Format a typed error through it: its own `Display` shows only
+    /// its message, even with `{:#}`.
+    pub(crate) fn report(&self) -> anyhow::Error {
+        use std::{error::Error as _, fmt::Write as _};
+
+        let mut message = self.to_string();
+        let mut cause = self.source();
+        while let Some(inner) = cause {
+            let _ = write!(message, ": {inner}");
+            cause = inner.source();
+        }
+        anyhow::Error::msg(message)
+    }
 }

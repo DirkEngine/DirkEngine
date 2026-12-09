@@ -6,14 +6,14 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[derive(Debug, Error)]
 pub enum Error {
     /// The main native window could not be created.
-    #[error("Failed to create main window: {0}")]
+    #[error("Failed to create main window")]
     WindowCreation(#[source] anyhow::Error),
     /// Wrapper type for event loop errors. These are essentially
     /// platform errors.
-    #[error("Error in winit event loop: {0}")]
+    #[error("Error in winit event loop")]
     EventLoopError(#[from] winit::error::EventLoopError),
     /// Any errors to do with the window handle.
-    #[error("Error fetching handle: {0}")]
+    #[error("Error fetching handle")]
     HandleError(#[from] winit::raw_window_handle::HandleError),
     /// Error returned if App exit is requested during initialisation.
     #[error("Application exited with code {0}")]

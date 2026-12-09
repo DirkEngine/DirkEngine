@@ -21,7 +21,7 @@ pub enum Error {
     ///   directory.
     /// - A `.dirkasset` file was deleted between directory scan and read.
     /// - Insufficient filesystem permissions.
-    #[error("IO error while loading assets: {0}")]
+    #[error("IO error while loading assets")]
     IoError(#[from] std::io::Error),
 
     /// A `.dirkasset` file contained malformed JSON, or a config struct could
@@ -33,7 +33,7 @@ pub enum Error {
     /// - Typo or missing field in a hand-written `.dirkasset` file.
     /// - A new required field was added to a config struct without updating
     ///   existing asset files.
-    #[error("error during .dirkasset JSON serialisation: {0}")]
+    #[error("error during .dirkasset JSON serialisation")]
     SerialisationError(#[from] serde_json::Error),
 
     /// [`Handle::take`] was called on an asset that has already been taken.
@@ -93,12 +93,12 @@ pub enum Error {
     /// The asset-type-specific loader returned an error.
     ///
     /// Wraps an [`anyhow::Error`] so that loaders can attach rich context
-    /// without having to define their own error enums. The source chain is
-    /// preserved and printed by `{0}`.
+    /// without having to define their own error enums. The loader error is
+    /// this error's source, so `{:#}` on an [`anyhow::Error`] prints its chain.
     ///
     /// # Common causes
     /// - A glTF file referenced by a `ModelConfig` is missing or corrupt.
     /// - A required buffer or image embedded in a glTF is inaccessible.
-    #[error("Asset load error: {0}")]
+    #[error("Asset load error")]
     AssetLoadError(#[source] anyhow::Error),
 }
