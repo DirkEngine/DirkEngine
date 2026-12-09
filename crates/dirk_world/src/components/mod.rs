@@ -194,12 +194,13 @@ impl Transform {
     /// [`Self::forward`] and straight up or down.
     const VERTICAL_LOOK_MARGIN: f32 = 0.01;
 
-    /// Rotates this transform by pointer movement in physical pixels.
+    /// Rotates this transform by pointer movement.
     ///
     /// `delta.x` turns it about [`UP_DIRECTION`](dirk_utils::UP_DIRECTION)
     /// and `delta.y` tilts it about its own right axis, by `sensitivity`
-    /// radians per unit. The tilt stops just short of straight up or down, so
-    /// the view never flips over.
+    /// radians per unit. For a transform without roll, which pointer look
+    /// never adds, the tilt stops just short of straight up or down, so the
+    /// view never flips over.
     pub fn rotate_by_pointer_delta(&mut self, delta: glam::DVec2, sensitivity: f32) {
         if delta == glam::DVec2::ZERO {
             return;
