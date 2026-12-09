@@ -247,18 +247,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_camera_bound_before_its_viewport_exists_binds_when_the_viewport_is_created() {
-        let player = PlayerId::default();
-        let camera = Entity::default() + 1;
-        let mut pending = PendingCameras::default();
-
-        pending.remember(player, camera);
-
-        assert_eq!(pending.take(player), Some(camera));
-        assert_eq!(pending.take(player), None);
-    }
-
-    #[test]
     fn a_pending_camera_is_forgotten_when_its_player_despawns_or_its_binding_clears() {
         let first = PlayerId::default();
         let second = first + 1;

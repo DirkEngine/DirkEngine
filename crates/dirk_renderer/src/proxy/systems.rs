@@ -236,40 +236,20 @@ impl ComponentSystem for RendererPlayerSystem {
         &self,
         _: &mut CommandBuffer,
         entity: dirk_universe::Entity,
-        old: &Self::Component,
+        _: &Self::Component,
         new: &Self::Component,
     ) {
-        let old_id = *old;
         let new_id = *new;
         self.sender.enqueue_command(move |renderer| {
-            if let Some(old) = renderer.viewports.get_mut(&old_id)
-                && old.camera == Some(entity)
-            {
-                old.camera = None;
-                old.world = None;
-            }
-            renderer.pending_cameras.forget_camera(entity);
-
+            renderer.clear_viewports_for_camera(entity);
             renderer.bind_viewport_to_entity(new_id, entity);
             Ok(())
         });
     }
 
-    fn removed(
-        &self,
-        _: &mut CommandBuffer,
-        entity: dirk_universe::Entity,
-        component: &Self::Component,
-    ) {
-        let player_id = *component;
+    fn removed(&self, _: &mut CommandBuffer, entity: dirk_universe::Entity, _: &Self::Component) {
         self.sender.enqueue_command(move |renderer| {
-            if let Some(viewport) = renderer.viewports.get_mut(&player_id)
-                && viewport.camera == Some(entity)
-            {
-                viewport.camera = None;
-                viewport.world = None;
-            }
-            renderer.pending_cameras.forget_camera(entity);
+            renderer.clear_viewports_for_camera(entity);
             Ok(())
         });
     }
