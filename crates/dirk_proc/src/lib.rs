@@ -193,7 +193,32 @@ pub fn system_trait(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// output, logging, and profiling, where the raw type name may be noisy or
 /// insufficiently descriptive.
 ///
+/// `name` is its only key and takes a string literal. Any other key or value
+/// is a compile error:
+///
+/// ```compile_fail
+/// # pub trait System: 'static { fn name() -> &'static str; }
+/// # use dirk_proc::System;
+/// #[derive(System)]
+/// #[system(nme = "Physics")] // `name` is misspelled
+/// struct PhysicsSystem;
+/// ```
+///
+/// Generic types derive `System` too, with their bounds and `where` clause.
+/// The impl applies only when the type is `'static`, as `System` requires.
+///
 /// # Examples
+///
+/// ## A generic system
+///
+/// ```rust
+/// # pub trait System: 'static { fn name() -> &'static str; }
+/// # use dirk_proc::System;
+/// #[derive(System)]
+/// struct Cache<T>(Vec<T>);
+///
+/// assert_eq!(Cache::<u32>::name(), "Cache");
+/// ```
 ///
 /// ## Using the default (type name) as the system name
 ///
@@ -246,5 +271,7 @@ pub fn system_trait(_attr: TokenStream, item: TokenStream) -> TokenStream {
 #[proc_macro_derive(System, attributes(system))]
 pub fn derive_system(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
-    universe::derive_system(&input).into()
+    universe::derive_system(&input)
+        .unwrap_or_else(|e| e.to_compile_error())
+        .into()
 }
