@@ -4,7 +4,7 @@ mod version;
 pub use version::*;
 
 /// The up direction used for all world and
-/// renderer coordinate calcualtions.
+/// renderer coordinate calculations.
 ///
 /// Y-up
 pub const UP_DIRECTION: glam::Vec3 = glam::Vec3::Y;
