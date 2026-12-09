@@ -407,6 +407,13 @@ fn logical_key(key: egui::Key) -> Option<LogicalKey> {
         egui::Key::F10 => LogicalKey::Named(NamedKey::Function(10)),
         egui::Key::F11 => LogicalKey::Named(NamedKey::Function(11)),
         egui::Key::F12 => LogicalKey::Named(NamedKey::Function(12)),
+        egui::Key::F13 => LogicalKey::Named(NamedKey::Function(13)),
+        egui::Key::F14 => LogicalKey::Named(NamedKey::Function(14)),
+        egui::Key::F15 => LogicalKey::Named(NamedKey::Function(15)),
+        egui::Key::F16 => LogicalKey::Named(NamedKey::Function(16)),
+        egui::Key::F17 => LogicalKey::Named(NamedKey::Function(17)),
+        egui::Key::F18 => LogicalKey::Named(NamedKey::Function(18)),
+        egui::Key::F19 => LogicalKey::Named(NamedKey::Function(19)),
         _ => return None, // TODO: other keys
     })
 }
@@ -476,5 +483,18 @@ mod tests {
                 },
             )
             .drop_without_applying_deltas();
+    }
+
+    #[test]
+    fn every_function_key_round_trips_through_egui() {
+        for number in 1..=19 {
+            let key = NamedKey::Function(number);
+            let egui_key = key.to_egui().expect("egui has the key");
+            assert_eq!(
+                logical_key(egui_key),
+                Some(LogicalKey::Named(key)),
+                "F{number}"
+            );
+        }
     }
 }
