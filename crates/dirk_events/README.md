@@ -1,16 +1,18 @@
-# `events` — Engine Event System
+# `dirk_events`
 
-A lightweight, type-safe, **channel-backed** pub/sub event bus designed for
-use inside a game-engine loop.
+The engine's event bus: a type-safe, channel-backed pub/sub bus that routes
+each event on a worker thread. Use it to tell other systems what happened
+without holding a reference to them. [Events](https://github.com/DirkEngine/DirkEngine/blob/main/docs/events.md)
+shows how a plugin's subsystem uses it inside the engine.
 
 ## Core Concepts
 
 | Term | Type | Role |
 |------|------|------|
-| **Event** | any `T: [events::Event]` | A value that travels through the bus |
+| **Event** | any type that implements [`Event`] | A value that travels through the bus |
 | **Dispatcher** | [`Dispatcher<T>`] | Queues events for immediate background routing |
 | **Consumer** | [`Consumer<T>`] | Reads events that have already been routed |
-| **Event Manager** | [`EventManager`] | Wires everything together |
+| **Event Manager** | [`EventManager`] | Creates dispatchers and consumers, and owns the routing |
 
 ## Quick Start
 
@@ -71,7 +73,22 @@ println!("score update: {}", event.debug()); // "player scored 42 points"
 * **Shutdown** — when the last [`EventManager`] clone is dropped, consumers
   receive any queued events and then `consume` and `consume_blocking` return
   `None`, so threads blocked on a consumer can exit. Dispatchers and consumers
-  do not keep the manager alive.
+  do not keep the manager alive. A consumer also closes if routing its event
+  type fails, such as when the event's `Clone` panics.
+
+## Reading Events
+
+A [`Consumer`] has four ways to read what was routed to it:
+
+| Method | Returns |
+|--------|---------|
+| [`Consumer::try_consume`] | The next event, or `None` at once if none has arrived |
+| [`Consumer::consume_all`] | An iterator over every event that has arrived, for a frame loop |
+| [`Consumer::consume`] | A future of the next event, for async code |
+| [`Consumer::consume_blocking`] | The next event, blocking the thread until it arrives |
+
+`consume` and `consume_blocking` return `None` once the bus has shut down.
+`consume_blocking` panics inside an async runtime.
 
 ## Using the `#[derive(Event)]` Macro
 
@@ -100,6 +117,32 @@ use dirk_events::Event;
 struct EntityMoved { x: f32, y: f32 }
 
 assert_eq!(EntityMoved { x: 1.0, y: 2.5 }.debug(), "moved to (1, 2.5)");
+```
+
+A placeholder takes `format!`'s format specs, such as a precision. Every
+placeholder names a field or `self`, never `{}`, and a width or precision must
+be a literal or a named capture (`.prec$`), not `.*` or `N$`:
+
+```rust
+use dirk_events::Event;
+
+#[derive(Debug, Clone, Event)]
+#[event("moved to ({x:.1}, {y:.1})")]
+struct EntityMoved { x: f32, y: f32 }
+
+assert_eq!(EntityMoved { x: 1.0, y: 2.54 }.debug(), "moved to (1.0, 2.5)");
+```
+
+### Unit struct — a static message
+
+```rust
+use dirk_events::Event;
+
+#[derive(Debug, Clone, Event)]
+#[event("shutdown requested")]
+struct ShutdownRequested;
+
+assert_eq!(ShutdownRequested.debug(), "shutdown requested");
 ```
 
 ### Tuple struct — reference fields by zero-based index

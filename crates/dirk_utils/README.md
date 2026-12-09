@@ -1,6 +1,9 @@
-# utils
+# `dirk_utils`
 
-This is a utility crate.
-It has basic utilities for use throughout the engine.
-No actual engine systems live in this crate. It just has
-many small features, functions and structures.
+Small utilities shared across the engine, with no engine systems of their own:
+
+- `UP_DIRECTION` and `FORWARD_DIRECTION`, the world's axes: Y is up and Z is
+  forward.
+- `Version`, a major, minor and patch version packed in the 10/10/12-bit
+  layout of Vulkan's deprecated `VK_MAKE_VERSION`. A `Version` parses from and
+  prints as `major.minor.patch`.
