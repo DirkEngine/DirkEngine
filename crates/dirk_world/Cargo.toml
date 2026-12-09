@@ -20,5 +20,11 @@ dirk_utils.workspace = true
 dirk_assets.workspace = true
 dirk_universe.workspace = true
 
+[dev-dependencies]
+tempfile.workspace = true
+
+dirk_events.workspace = true
+dirk_threads.workspace = true
+
 [lints]
 workspace = true
