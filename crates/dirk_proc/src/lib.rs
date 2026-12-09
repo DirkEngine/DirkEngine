@@ -205,6 +205,7 @@ pub fn system_trait(_attr: TokenStream, item: TokenStream) -> TokenStream {
 /// ```
 ///
 /// Generic types derive `System` too, with their bounds and `where` clause.
+/// The impl applies only when the type is `'static`, as `System` requires.
 ///
 /// # Examples
 ///
