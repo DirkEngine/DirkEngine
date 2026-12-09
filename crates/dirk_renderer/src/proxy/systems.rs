@@ -248,6 +248,7 @@ impl ComponentSystem for RendererPlayerSystem {
                 old.camera = None;
                 old.world = None;
             }
+            renderer.pending_cameras.forget_camera(entity);
 
             renderer.bind_viewport_to_entity(new_id, entity);
             Ok(())
@@ -268,6 +269,7 @@ impl ComponentSystem for RendererPlayerSystem {
                 viewport.camera = None;
                 viewport.world = None;
             }
+            renderer.pending_cameras.forget_camera(entity);
             Ok(())
         });
     }
