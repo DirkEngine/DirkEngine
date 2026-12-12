@@ -25,6 +25,8 @@ standard` runs it, and CI runs it in a job of its own on every change.
   `DirkEngine`'s.
 - `cargo xtask standard skills` writes the standard's shared skills into
   `.agents/skills`.
+- `cargo xtask standard lint-crates` runs Clippy on each crate alone, which
+  `just lint` runs.
 
 ## `cargo xtask check-changed`
 
@@ -38,6 +40,7 @@ ones to CI, and prints a summary of every check. The `builds` edges of
 compiles a changed crate without depending on it, such as the renderer, which
 compiles its shaders. `just check-changed` runs it, passing its arguments on.
 
-`src/ci.rs` describes CI's jobs as a table, and its `ci_matches_the_workflow`
-test fails until that table, `.github/workflows/ci.yml` and
-`.github/filters.yml` change together.
+It reads CI's jobs and recipes from `.github/workflows/ci.yml`. `src/ci.rs`
+holds only the recipes that don't run on the whole workspace, and its
+`ci_matches_the_workflow` test fails while `check-changed` can't follow
+`ci.yml` and `.github/filters.yml` with that table.

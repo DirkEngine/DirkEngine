@@ -1,4 +1,4 @@
-//! This crate contains the CLI entrypoint & management for the enhanced clap
+//! This crate contains the CLI entrypoint & management for the improved clap
 //! engine CLI.
 
 use anyhow::Context;
@@ -17,7 +17,7 @@ struct Cli {
     no_demo: bool,
 }
 
-/// Runs the enhanced [`clap`] CLI.
+/// Runs the improved [`clap`] CLI.
 ///
 /// # Errors
 ///

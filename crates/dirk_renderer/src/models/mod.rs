@@ -108,8 +108,11 @@ enum Unsupported {
     PartialTriangle(usize),
     #[error("index {index} is outside the primitive's {vertices} vertices")]
     IndexOutOfRange { index: u32, vertices: u32 },
-    #[error("{0} vertices or indices exceed a 32-bit count")]
-    TooLarge(usize),
+    #[error("{count} vertices or indices exceed a 32-bit count")]
+    TooLarge {
+        count: usize,
+        source: std::num::TryFromIntError,
+    },
     #[error("image format {0:?} is not supported")]
     ImageFormat(gltf::image::Format),
 }
@@ -406,8 +409,10 @@ impl Geometry {
             .read_positions()
             .ok_or(Unsupported::NoPositions)?
             .collect();
-        let count =
-            u32::try_from(positions.len()).map_err(|_| Unsupported::TooLarge(positions.len()))?;
+        let count = u32::try_from(positions.len()).map_err(|source| Unsupported::TooLarge {
+            count: positions.len(),
+            source,
+        })?;
         let indices: Vec<u32> = reader.read_indices().map_or_else(
             || (0..count).collect(),
             |indices| indices.into_u32().collect(),
@@ -419,8 +424,10 @@ impl Geometry {
             });
         }
         let indices = Self::triangle_list(primitive.mode(), &indices)?;
-        let index_count =
-            u32::try_from(indices.len()).map_err(|_| Unsupported::TooLarge(indices.len()))?;
+        let index_count = u32::try_from(indices.len()).map_err(|source| Unsupported::TooLarge {
+            count: indices.len(),
+            source,
+        })?;
         let normals: Option<Vec<[f32; 3]>> = reader.read_normals().map(Iterator::collect);
         let uvs: Vec<[f32; 2]> = reader
             .read_tex_coords(uv_set)

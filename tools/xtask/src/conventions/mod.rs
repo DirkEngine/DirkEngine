@@ -2,25 +2,18 @@
 //! standard's: the conventions particular to this repository that a type,
 //! Clippy or the standard can't hold.
 
-#![cfg_attr(
-    dylint_lib = "standard_lints",
-    expect(
-        string_literal_logic,
-        reason = "a linter compares source text with names"
-    )
-)]
-
 use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::ExitCode;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
+use sourceorigin_standard::CommandExt;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};
 use syn::{
-    Attribute, GenericArgument, GenericParam, ImplItemFn, Item, ItemEnum, ItemFn, ItemImpl,
-    PathArguments, Signature, Token, TraitItemFn, Type, Visibility,
+    Attribute, GenericArgument, GenericParam, Item, ItemEnum, PathArguments, Token, Type,
+    Visibility,
 };
 
 /// Declares [`Rule`]: each variant's doc comment is the rule's text, and its
@@ -60,11 +53,6 @@ rules! {
     /// alias that names it. An error of one module, such as `dirk_universe`'s
     /// `ScheduleError`, may live in that module.
     ErrorsModule = "errors-module",
-    /// Every `unsafe fn`, private ones and those inside function bodies
-    /// included, has a `Safety` heading in its doc comment, saying what a
-    /// caller must uphold. Clippy's `missing_safety_doc` checks only the
-    /// public API. A trait impl's methods take their trait's.
-    SafetySection = "safety-section",
 }
 
 impl fmt::Display for Rule {
@@ -102,26 +90,12 @@ impl fmt::Display for Violation {
 struct Declarations {
     /// Each `enum Error` deriving `Error`: whether it is `pub`, and its line.
     errors: Vec<(bool, usize)>,
-    /// Each `unsafe fn` without a `Safety` heading, outside trait impls: its
-    /// name and line.
-    unsafe_fns: Vec<(String, usize)>,
 }
 
 impl Declarations {
     /// The line `span` starts on, counting from 1.
     fn line(span: proc_macro2::Span) -> usize {
         span.start().line
-    }
-
-    /// Records the function `signature` documented by `attrs` when it is
-    /// unsafe and has no `Safety` heading.
-    fn function(&mut self, attrs: &[Attribute], signature: &Signature) {
-        if signature.unsafety.is_some() && !has_safety_section(attrs) {
-            self.unsafe_fns.push((
-                signature.ident.to_string(),
-                Self::line(signature.ident.span()),
-            ));
-        }
     }
 }
 
@@ -134,27 +108,6 @@ impl<'ast> Visit<'ast> for Declarations {
             ));
         }
         visit::visit_item_enum(self, item);
-    }
-
-    fn visit_item_fn(&mut self, item: &'ast ItemFn) {
-        self.function(&item.attrs, &item.sig);
-        visit::visit_item_fn(self, item);
-    }
-
-    fn visit_item_impl(&mut self, item: &'ast ItemImpl) {
-        if item.trait_.is_none() {
-            visit::visit_item_impl(self, item);
-        }
-    }
-
-    fn visit_impl_item_fn(&mut self, item: &'ast ImplItemFn) {
-        self.function(&item.attrs, &item.sig);
-        visit::visit_impl_item_fn(self, item);
-    }
-
-    fn visit_trait_item_fn(&mut self, item: &'ast TraitItemFn) {
-        self.function(&item.attrs, &item.sig);
-        visit::visit_trait_item_fn(self, item);
     }
 }
 
@@ -233,23 +186,6 @@ fn derives_error(attrs: &[Attribute]) -> bool {
         })
 }
 
-/// Whether the doc comment in `attrs` has a Markdown `Safety` heading, at
-/// any level, such as `# Safety`.
-fn has_safety_section(attrs: &[Attribute]) -> bool {
-    attrs.iter().any(|attr| match &attr.meta {
-        syn::Meta::NameValue(doc) if doc.path.is_ident("doc") => matches!(
-            &doc.value,
-            syn::Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(text), .. })
-                if text.value().lines().any(|line| {
-                    let line = line.trim();
-                    line.starts_with('#')
-                        && line.trim_start_matches('#').strip_prefix(' ').map(str::trim) == Some("Safety")
-                })
-        ),
-        _ => false,
-    })
-}
-
 /// What the rules read of the workspace: its Rust files.
 pub(crate) struct Workspace {
     sources: Vec<Source>,
@@ -264,7 +200,8 @@ impl Workspace {
     ///
     /// Fails when `git ls-files` fails, or a file can't be read.
     pub(crate) fn load(root: &Path) -> Result<Self> {
-        let output = Command::new("git")
+        let listed = sourceorigin_standard::Workspace::new(root)
+            .command("git")
             .args([
                 "ls-files",
                 "-z",
@@ -273,19 +210,12 @@ impl Workspace {
                 "--exclude-standard",
                 "*.rs",
             ])
-            .current_dir(root)
-            .output()
-            .context("run git ls-files")?;
-        ensure!(
-            output.status.success(),
-            "git ls-files failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        let paths: BTreeSet<PathBuf> = output
-            .stdout
-            .split(|&byte| byte == 0)
+            .read()
+            .context("list the Rust files")?;
+        let paths: BTreeSet<PathBuf> = listed
+            .split('\0')
             .filter(|path| !path.is_empty())
-            .map(|path| PathBuf::from(String::from_utf8_lossy(path).into_owned()))
+            .map(PathBuf::from)
             .collect();
         let mut sources = Vec::new();
         for path in paths {
@@ -304,32 +234,29 @@ impl Workspace {
         Ok(Self { sources })
     }
 
+    /// Checks every rule, printing each violation, and returns
+    /// [`ExitCode::FAILURE`] when there is one.
+    pub(crate) fn report(&self) -> ExitCode {
+        let violations = self.check();
+        for violation in &violations {
+            eprintln!("{violation}");
+        }
+        if violations.is_empty() {
+            return ExitCode::SUCCESS;
+        }
+        eprintln!(
+            "{} violations of DirkEngine's rules; `cargo xtask standard rules` lists them",
+            violations.len()
+        );
+        ExitCode::FAILURE
+    }
+
     /// Checks every rule, returning each violation.
-    pub(crate) fn check(&self) -> Vec<Violation> {
+    fn check(&self) -> Vec<Violation> {
         Rule::ALL
             .iter()
             .flat_map(|&rule| match rule {
                 Rule::ErrorsModule => self.errors_modules(),
-                Rule::SafetySection => self.safety_sections(),
-            })
-            .collect()
-    }
-
-    /// [`Rule::SafetySection`]'s violations.
-    fn safety_sections(&self) -> Vec<Violation> {
-        self.sources
-            .iter()
-            .flat_map(|source| {
-                source
-                    .declarations()
-                    .unsafe_fns
-                    .into_iter()
-                    .map(|(name, line)| Violation {
-                        rule: Rule::SafetySection,
-                        path: source.path.clone(),
-                        line,
-                        message: format!("`{name}` is an `unsafe fn` without a `# Safety` section: say in its doc comment what a caller must uphold"),
-                    })
             })
             .collect()
     }

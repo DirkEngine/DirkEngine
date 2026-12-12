@@ -4,3 +4,7 @@
 allow-expect-in-tests = true
 allow-panic-in-tests = true
 allow-dbg-in-tests = true
+disallowed-types = [
+    { path = "std::sync::Mutex", reason = "it poisons, so every lock unwraps: lock with `parking_lot::Mutex`" },
+    { path = "std::sync::RwLock", reason = "it poisons, so every lock unwraps: lock with `parking_lot::RwLock`" },
+]

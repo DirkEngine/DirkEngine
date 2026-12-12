@@ -138,35 +138,41 @@ impl fmt::Debug for Version {
 
 /// An error occured in parsing the version string.
 #[derive(Debug, PartialEq, Error)]
-pub struct ParseVersionError(String);
-
-impl fmt::Display for ParseVersionError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "invalid version string: '{}'", self.0)
-    }
+#[error("invalid version string: '{version}'")]
+pub struct ParseVersionError {
+    version: String,
+    /// Why a number in it didn't parse, when one didn't.
+    source: Option<std::num::ParseIntError>,
 }
 
 impl FromStr for Version {
     type Err = ParseVersionError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let err = || ParseVersionError(s.to_string());
+        let err = || ParseVersionError {
+            version: s.to_owned(),
+            source: None,
+        };
+        let number = |source| ParseVersionError {
+            version: s.to_owned(),
+            source: Some(source),
+        };
         let mut parts = s.trim_start_matches('v').splitn(3, '.');
         let major = parts
             .next()
             .ok_or_else(err)?
             .parse::<u32>()
-            .map_err(|_| err())?;
+            .map_err(number)?;
         let minor = parts
             .next()
             .ok_or_else(err)?
             .parse::<u32>()
-            .map_err(|_| err())?;
+            .map_err(number)?;
         let patch = parts
             .next()
             .ok_or_else(err)?
             .parse::<u32>()
-            .map_err(|_| err())?;
+            .map_err(number)?;
         Self::checked_new(major, minor, patch).ok_or_else(err)
     }
 }

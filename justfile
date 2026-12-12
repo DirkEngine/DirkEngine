@@ -45,9 +45,7 @@ lint:
     set -euo pipefail
     cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
     cargo clippy --locked --workspace --exclude dirk_editor --all-targets --no-default-features -- -D warnings
-    for manifest in apps/*/Cargo.toml crates/*/Cargo.toml tools/*/Cargo.toml; do
-        cargo clippy --locked --manifest-path "$manifest" --all-targets -- -D warnings
-    done
+    cargo xtask standard lint-crates
     CARGO_NET_GIT_FETCH_WITH_CLI=true DYLINT_RUSTFLAGS='-D warnings' cargo dylint --all -- --locked --workspace --all-targets --all-features
 
 # Arguments replace `--workspace`, such as `just test -p dirk_events -E 'test(flush)'`.

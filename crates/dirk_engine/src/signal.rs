@@ -22,6 +22,7 @@ use std::{
     thread::{self, JoinHandle},
 };
 
+use dirk_utils::ErrorChain;
 use signal_hook::{
     consts::signal::{SIGHUP, SIGINT, SIGQUIT, SIGTERM},
     iterator::{Handle as SignalIteratorHandle, Signals},
@@ -67,7 +68,7 @@ impl SignalListener {
                         if let Err(err) = emulate_default_handler(signal) {
                             error!(
                                 signal,
-                                error = %err,
+                                error = %ErrorChain(&err),
                                 "failed to emulate default signal handler; exiting process",
                             );
                         }

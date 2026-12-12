@@ -112,13 +112,6 @@ impl Module {
         // Root and `mod.rs` modules own their directory; others own a
         // directory named after them.
         let parent = file.parent().unwrap_or(Path::new("."));
-        #[cfg_attr(
-            dylint_lib = "standard_lints",
-            expect(
-                string_literal_logic,
-                reason = "A file name is free text; `mod.rs` is the one that owns its directory"
-            )
-        )]
         let dir = match file.file_stem().and_then(|stem| stem.to_str()) {
             Some("mod") | None => parent.to_owned(),
             Some(_) if path.is_empty() => parent.to_owned(),
