@@ -776,11 +776,12 @@ impl AssetRegistryInner {
             let entry = entry?;
             let path = entry.path().canonicalize()?;
             let metadata = entry.metadata()?;
-            let descriptor = path.extension().and_then(|e| e.to_str()) == Some(DIRK_ASSET_EXT);
 
             if metadata.is_dir() {
                 self.load(base, &path)?;
-            } else if metadata.is_file() && descriptor {
+            } else if metadata.is_file()
+                && path.extension().and_then(|e| e.to_str()) == Some(DIRK_ASSET_EXT)
+            {
                 let relative_path = path
                     .strip_prefix(base)
                     .map(std::path::Path::to_path_buf)
