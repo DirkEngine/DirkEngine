@@ -32,7 +32,7 @@ impl ShaderModule {
         let words = ash::util::read_spv(&mut Cursor::new(spirv))
             .map_err(|error| Error::native("reading SPIR-V", error))?;
         let entry_point = CString::new(entry_point)
-            .map_err(|_| Error::invalid("shader", entry_point, "contains a NUL byte"))?;
+            .map_err(|error| Error::invalid("shader", entry_point, error.to_string()))?;
         let info = vk::ShaderModuleCreateInfo::default().code(&words);
         // SAFETY: the `Shader` implementation vouches for the SPIR-V.
         let raw = unsafe { device.raw.create_shader_module(&info, None) }

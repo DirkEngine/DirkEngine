@@ -31,16 +31,22 @@ skill: never work around it.
   `docs/` names, update that page (`docs` skill). Don't reword `///`
   comments or CLI help that feed generated references.
 - Stop and report anything that needs a design decision.
+- **Do the work yourself.** Start no subagents or background agents, except
+  the fresh doc-comment reviewer `file-pr` asks for, and wait for it: each
+  one uses as much memory as you do, on a machine that runs every lane.
+  Don't end your turn while a command or check you started is still
+  running: ending your turn ends your task, and that work is lost. CI is
+  the exception: don't wait on it.
 
 ## Checks
 
 Export `CARGO_BUILD_JOBS` for every cargo command. Run `just check-changed
 <base>`, with your PR's base: it runs CI's checks for only what you changed.
 It leaves slow jobs to CI and prints their commands: run those yourself when
-`AGENTS.md` says CI skips them on drafts, and otherwise read their results on
-the PR before you report. The Dylint lints run only in CI: read their result
-too. Don't run `just validate`: it builds the whole
-workspace.
+`AGENTS.md` says CI skips them on drafts. Push and report without waiting on
+CI: the orchestrator watches every PR's checks, the Dylint lints included,
+and sends you each failure to fix. Don't run `just validate`: it builds the
+whole workspace.
 
 Prove each "unchanged" claim against the PR's base: `--help` output,
 rendered pages and HTTP responses, the public API (`cargo semver-checks` for
@@ -65,12 +71,19 @@ change a test just to make it pass.
   `main`.
 - Open each PR as a **draft** with `file-pr`, titled
   `refactor(<scope>): <what got simpler>` (or `refactor: …` without a
-  scope). Its description says:
-  - `Part of <n>`
-  - what was hard to read and how you fixed it
-  - every test you merged or removed
-  - files edited outside your area, and why
-  - what you compared to prove the rest unchanged
+  scope). Its description fills the headings of the repository's
+  `.github/pull_request_template.md`, which the `pr-body` check reads, and
+  puts these under them:
+  - under `## What and why`: `Part of <n>`, what was hard to read and how
+    you fixed it, and files edited outside your area, and why
+  - under `## Testing`: what you compared to prove the rest unchanged, and
+    every test you merged or removed
+  - under `## Measured`, for a change to a file of `measured-paths` in
+    `[pr-checks]`, such as a rule's or a lint's source: `No hits`, as a
+    refactor changes none
+  - under any other heading, such as a checklist: its refactor item
+    ticked, or, where it has none, each item answered for a refactor, such
+    as "no behaviour changes, so no surface or doc changes"
 - Don't mark a PR ready, and never add the `approved-exception` label:
   report each exception your PR adds, and why, for the owner to approve.
 

@@ -5,8 +5,9 @@
 #   rust     -> clippy on every target (tests included), tests, and the debug
 #               build, with every feature and with no default features, on
 #               Linux and macOS (the platform layer differs), then the
-#               standard's Dylint lints with every feature; Linux also runs
-#               the doc tests and builds the docs with warnings denied
+#               standard's Dylint lints with every feature
+#   docs     -> the doc tests, and the docs built with warnings denied, on
+#               Linux
 #   standard -> the engineering standard's rules, on every change
 #
 # Each step runs a `just` recipe, so `just validate` checks locally what CI
@@ -149,10 +150,6 @@ jobs:
           dpkg-query -W mesa-vulkan-drivers
       - run: just test
       - run: just test-minimal
-      - if: runner.os == 'Linux'
-        run: just doc-test
-      - if: runner.os == 'Linux'
-        run: just doc
       - name: Bundle debug build and runtime assets
         run: |
           just build
@@ -164,6 +161,25 @@ jobs:
         with:
           name: dirkengine-debug-${{ matrix.os }}
           path: dist/dirkengine-debug.tar.gz
+
+  docs:
+    name: docs
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: taiki-e/install-action@3f74d7c16a4242f1c95561e98edc25d36adb4375 # v2
+        with:
+          tool: just
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          # dirk_renderer's build script compiles its shaders, as in `rust`.
+          cache-directories: ~/.cache/rust-gpu
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: just doc-test
+      - run: just doc
 
   # The engineering standard's rules, on every change: they read more than the
   # Rust sources, such as standard.toml, the workflows and the Markdown.
@@ -188,11 +204,12 @@ jobs:
       - changes
       - checks
       - rust
+      - docs
       - standard
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
         with:
-          allowed-skips: checks, rust
+          allowed-skips: checks, rust, docs
           jobs: ${{ toJSON(needs) }}

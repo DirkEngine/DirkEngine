@@ -1,6 +1,7 @@
 use std::{collections::BTreeSet, ffi::CString, mem::ManuallyDrop, sync::Arc};
 
 use ash::{ext::debug_utils, vk};
+use dirk_utils::ErrorChain;
 use gpu_allocator::{
     AllocationSizes, AllocatorDebugSettings, MemoryLocation,
     vulkan::{Allocation, AllocationCreateDesc, AllocationScheme, Allocator, AllocatorCreateDesc},
@@ -328,7 +329,7 @@ impl Device {
                     // so this waits for at most the last frame's work.
                     let queue = self.lock_queue(QueueType::Graphics);
                     if let Err(error) = self.raw.queue_wait_idle(*queue) {
-                        error!(%error, "failed to wait for presentation to finish");
+                        error!(error = %ErrorChain(&error), "failed to wait for presentation to finish");
                     }
                     drop(queue);
                     for semaphore in semaphores {
@@ -372,7 +373,7 @@ impl Device {
     /// Frees `allocation`. Called from `Drop`, so failures are logged.
     pub(super) fn free(&self, allocation: Allocation) {
         if let Err(error) = self.allocator.lock().free(allocation) {
-            error!(%error, "failed to free GPU memory");
+            error!(error = %ErrorChain(&error), "failed to free GPU memory");
         }
     }
 
@@ -391,7 +392,7 @@ impl Device {
             .object_name(&name);
         // SAFETY: `object` was created from this device.
         if let Err(error) = unsafe { debug.set_debug_utils_object_name(&info) } {
-            warn!(%error, label, "failed to name a Vulkan object");
+            warn!(error = %ErrorChain(&error), label, "failed to name a Vulkan object");
         }
     }
 
@@ -425,7 +426,10 @@ impl Drop for Device {
         // each holds the device alive; waiting makes their GPU work finish.
         unsafe {
             if let Err(error) = self.raw.device_wait_idle() {
-                error!(%error, "failed to wait for the Vulkan device before destroying it");
+                error!(
+                    error = %ErrorChain(&error),
+                    "failed to wait for the Vulkan device before destroying it"
+                );
             }
             // No frame follows to read anything.
             self.begin_frame(u64::MAX);

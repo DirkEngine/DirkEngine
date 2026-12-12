@@ -90,6 +90,7 @@ use std::{
 use dirk_events::EventManager;
 use dirk_threads::WorkerPool;
 use dirk_universe::Universe;
+use dirk_utils::ErrorChain;
 use parking_lot::RwLock;
 use tracing::error;
 
@@ -404,7 +405,7 @@ impl Engine {
                 if first_error.is_none() {
                     first_error = Some(err);
                 } else {
-                    error!("additional engine shutdown failure: {err:#}");
+                    error!(error = %ErrorChain(&err), "additional engine shutdown failure");
                 }
             }
         }
@@ -465,7 +466,7 @@ impl Drop for Engine {
         if self.lifecycle != EngineLifecycle::Shutdown
             && let Err(err) = self.shutdown()
         {
-            error!("engine shutdown failed: {err:#}");
+            error!(error = %ErrorChain(&err), "engine shutdown failed");
         }
 
         let _ = &self.logger;
@@ -551,7 +552,7 @@ impl EngineHandle {
 
     fn request_exit(&self, error: Option<anyhow::Error>) {
         if let Err(err) = self.commands.send(EngineCommand::RequestExit(error)) {
-            error!("engine exit request failed: {err}");
+            error!(error = %ErrorChain(&err), "engine exit request failed");
         }
     }
 }

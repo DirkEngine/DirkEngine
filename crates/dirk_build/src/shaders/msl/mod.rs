@@ -104,13 +104,6 @@ mod apple {
     /// with unused padding for those `msl` does not read, so that every
     /// shader lays the heap out alike. Shaders reading no heap are returned
     /// unchanged.
-    #[cfg_attr(
-        dylint_lib = "standard_lints",
-        expect(
-            string_literal_logic,
-            reason = "It edits the MSL text SPIRV-Cross generates, which is free text: no type parses it"
-        )
-    )]
     pub(super) fn lay_out_heap(msl: &str) -> anyhow::Result<String> {
         const DECLARATION: &str = "struct spvDescriptorSetBuffer0\n{\n";
         let Some(start) = msl.find(DECLARATION).map(|start| start + DECLARATION.len()) else {

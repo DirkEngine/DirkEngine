@@ -115,8 +115,11 @@ fn create_field_bindings(
 fn get_message_format_from_attrs(attrs: &[Attribute]) -> syn::Result<LitStr> {
     for attr in attrs {
         if attr.path().is_ident("event") {
-            return attr.parse_args::<LitStr>().map_err(|_| {
-                syn::Error::new_spanned(attr, "expected a string literal: #[event(\"…\")]")
+            return attr.parse_args::<LitStr>().map_err(|error| {
+                let mut expected =
+                    syn::Error::new_spanned(attr, "expected a string literal: #[event(\"…\")]");
+                expected.combine(error);
+                expected
             });
         }
     }
@@ -135,13 +138,6 @@ fn get_message_format_from_attrs(attrs: &[Attribute]) -> syn::Result<LitStr> {
 ///
 /// Returns the rewritten format string literal, keeping the original span so
 /// any remaining `format!` errors point at the attribute.
-#[cfg_attr(
-    dylint_lib = "standard_lints",
-    expect(
-        string_literal_logic,
-        reason = "A format string is free text; this scans it for `format!`'s brace escapes"
-    )
-)]
 fn rewrite_placeholders(format: &LitStr, tuple_fields: Option<usize>) -> syn::Result<LitStr> {
     let value = format.value();
     let error = |message: String| syn::Error::new(format.span(), message);

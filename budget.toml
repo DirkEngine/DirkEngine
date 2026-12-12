@@ -2,24 +2,24 @@
 # every new one raises it, which the owner reviews. `just standard` fails
 # until a count equals its budget.
 [expect]
-dirk_assets = 4
-dirk_build = 3
-dirk_engine = 5
-dirk_events = 4
+dirk_assets = 3
+dirk_build = 1
+dirk_engine = 3
+dirk_events = 2
 dirk_input = 3
 dirk_platform = 4
 dirk_player = 1
-dirk_proc = 1
-dirk_render_utils = 14
+dirk_proc = 0
+dirk_render_utils = 11
 dirk_renderer = 16
-dirk_rhi = 61
+dirk_rhi = 57
 dirk_rhi_test_shaders = 1
 dirk_rhi_test_shaders_gpu = 4
 dirk_shaders = 11
 dirk_shaders_gpu = 3
 dirk_threads = 1
-dirk_universe = 11
-xtask = 1
+dirk_universe = 8
+xtask = 0
 
 [wall-clock]
 dirk_assets = 1

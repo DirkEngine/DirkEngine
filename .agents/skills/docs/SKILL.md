@@ -31,12 +31,17 @@ it describes.
   change, the code that goes in each, and the command that checks it. Where
   `cargo xtask new <thing>` scaffolds it, the recipe is that command and what
   to fill in. An architecture page says how the parts fit together. Rules
-  aren't prose here: the standard's checks hold them.
+  aren't prose here, and no page lists conventions. A rule the repository
+  adds is a check whose error names the fix: a type, a `clippy.toml` or
+  `deny.toml` ban, a `standard.toml` setting such as `crate-boundaries`, or
+  an xtask check. A rule no check can hold is a judgement check of the
+  cleanup pass.
 - **Doc comments:** what goes in, and what comes out or happens, including
-  errors and panics. No justification, no history, no narration of the code
-  below. A doc comment on a type users configure, or on a CLI argument, is
-  user documentation: write it for them. There are no developer notes: what a
-  developer must know, the code enforces.
+  errors, panics and the locks its item takes. No justification, no history,
+  no narration of the code below. A doc comment on a type users configure, or
+  on a CLI argument, is user documentation: write it for them. There are no
+  developer notes: what a developer must know, the code enforces, or an
+  `// EXTERNAL:` comment holds, as the `standard` skill says.
 - **READMEs:** what the directory or crate is and how to use it, linking to
   the guides rather than repeating them.
 
@@ -47,9 +52,10 @@ comments, a test in its name, a change in its commit.
 
 - Keep a page to one task or topic, and link to the reference rather than
   repeating it.
-- Describe a feature through each of its surfaces, in the order `AGENTS.md`
-  lists them. When a task can be done on more than one, show each way, and
-  never present one as the only way. If a surface can't do it, say so.
+- Describe a feature through each of its surfaces, in the order the
+  repository's documentation page lists them. When a task can be done on more
+  than one, show each way, and never present one as the only way. If a
+  surface can't do it, say so.
 - Describe how it works now, not how it changed.
 - Write placeholders in prose as `` `<name>` `` or `\<name>`. A bare
   `<name>` is an HTML tag: it hides the text.

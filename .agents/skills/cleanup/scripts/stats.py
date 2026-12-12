@@ -1,31 +1,54 @@
 """Line statistics for a repository's checkout, for the audit step of a cleanup pass.
 
-Usage: python3 -I stats.py [REPO] [--json OUT]
+Usage: python3 -I stats.py [REPO] [--since REV] [--json OUT]
 
 Prints a summary and, with --json, writes every per-file record and the
 history to OUT for charts. Generated files are the ones .gitattributes marks
-linguist-generated, and lockfiles are Cargo.lock, flake.lock and pnpm-lock.yaml. Rust lines
+linguist-generated, and lockfiles are Cargo.lock, flake.lock and pnpm-lock.yaml.
+The skills synced from sourceorigin-standard, each a directory of
+.agents/skills whose SKILL.md carries the sync marker, aren't counted at all:
+they are copies of another repository's files. Rust lines
 are classified by a small lexer: a line is code, a doc comment (/// or //!), a
 plain comment or blank, and a line with code and a trailing comment counts as
 code. Rust test code is whole files under tests/, tests.rs files, and modules
 and inline items behind a test-only cfg: #[cfg(test)], #[cfg(all(test, ...))]
 or #[cfg(any(test, feature = "test-util"))]. The counts of unwrap, expect and
 the like read only production code lines, so doc examples are left out;
-TODO, FIXME and XXX are counted in comments too. TypeScript and JavaScript
+TODO, FIXME and XXX are counted in comments too. A function's length is the
+code lines between its body's braces, as Clippy's too_many_lines counts them,
+and only production functions are listed. TypeScript and JavaScript
 test code is files under a test/ or tests/ directory and *.spec.ts or
 *.test.ts files. Areas are a workspace member (apps/x, crates/x, packages/x,
 tools/x, tests/x) or another top-level directory. Other languages are counted
 by cloc.
+
+Duplication counts the code lines of hand-written source files that sit in a
+run of 6 or more lines, with 100 or more non-space characters, appearing
+elsewhere too, after collapsing whitespace and skipping blank, comment,
+import and brace-only lines. It reads HEAD's
+tree, not uncommitted changes. With --since, it measures REV's tree the same
+way and prints the change, such as since the commit the last cleanup pass
+started from.
 """
 import bisect, csv, io, json, os, re, subprocess, sys
 from collections import defaultdict
 
 args = sys.argv[1:]
-out = None
-if "--json" in args:
-    i = args.index("--json")
-    out = os.path.abspath(args[i + 1])
+
+
+def option(name):
+    """The value given to --name, removed from args, or None."""
+    if name not in args:
+        return None
+    i = args.index(name)
+    value = args[i + 1]
     del args[i:i + 2]
+    return value
+
+
+out = option("--json")
+out = out and os.path.abspath(out)
+since = option("--since")
 os.chdir(args[0] if args else ".")
 
 
@@ -35,12 +58,27 @@ def git(*a):
 
 if git("rev-parse", "--is-shallow-repository").strip() == "true":
     print("warning: shallow clone, so the growth history starts at its boundary", file=sys.stderr)
-files = git("ls-files", "-z").split("\0")[:-1]
-attrs = git("check-attr", "-z", "linguist-generated", "--", *files).split("\0")
-marked = {attrs[i] for i in range(0, len(attrs) - 2, 3) if attrs[i + 2] in ("set", "true")}
+if since and subprocess.run(["git", "rev-parse", "--verify", "--quiet", since + "^{commit}"],
+                            capture_output=True).returncode:
+    sys.exit(f"--since {since}: no such commit here")
+SYNC_MARKER = "<!-- Synced from the sourceorigin-standard crate"
+SYNCED = tuple(p[:-len("SKILL.md")] for p in git("ls-files", "-z", ".agents/skills/*/SKILL.md").split("\0")[:-1]
+               if SYNC_MARKER in git("show", f":{p}"))
+files = [p for p in git("ls-files", "-z").split("\0")[:-1] if not p.startswith(SYNCED)]
 LOCKFILE = re.compile(r"(^|/)(Cargo\.lock|flake\.lock|pnpm-lock\.yaml)$")
+
+
+def marked_generated(paths, *source):
+    """The paths .gitattributes marks linguist-generated, at the commit in
+    source (`--source=REV`) or in the checkout."""
+    if not paths:
+        return set()
+    attrs = git("check-attr", *source, "-z", "linguist-generated", "--", *paths).split("\0")
+    return {attrs[i] for i in range(0, len(attrs) - 2, 3) if attrs[i + 2] in ("set", "true")}
+
+
 LOCKFILES = {p for p in files if LOCKFILE.search(p)}
-GENERATED = marked - LOCKFILES
+GENERATED = marked_generated(files) - LOCKFILES
 ROOT = "root & CI"
 # An attribute compiling its item only for tests, or for other crates' tests
 # through the `test-util` feature.
@@ -157,6 +195,38 @@ def inline_test_lines(src, braces):
     return test
 
 
+FN = re.compile(r"\bfn\s+(\w+)")
+
+
+def unbracketed(text):
+    """`text` without its bracketed parts, nested ones included, such as an
+    array type's `; N`."""
+    while True:
+        text, n = re.subn(r"\[[^\[\]]*\]", "", text)
+        if not n:
+            return text
+
+
+def fn_lengths(src, code, braces):
+    """(line, name, length) of each function with a body: its first line,
+    from 0, and the code lines between its body's braces."""
+    offsets, found = [b[0] for b in braces], []
+    for m in FN.finditer(src):
+        line = src.count("\n", 0, m.start())
+        k = bisect.bisect_left(offsets, m.end())
+        if not code[line] or k == len(braces) or braces[k][1] == "}" \
+                or ";" in unbracketed(src[m.end():offsets[k]]):
+            continue
+        depth = 0
+        for off, ch in braces[k:]:
+            depth += 1 if ch == "{" else -1
+            if depth == 0:
+                break
+        first, last = src.count("\n", 0, offsets[k]), src.count("\n", 0, off)
+        found.append((line, m.group(1), sum(code[first + 1:last])))
+    return found
+
+
 def test_files(rs, sources):
     """Rust files that are test code as a whole."""
     tf = {p for p in rs if "/tests/" in "/" + p or p.endswith("/tests.rs")}
@@ -188,6 +258,7 @@ FACTS = {
 facts = defaultdict(int)
 tests = defaultdict(int)
 ignored = defaultdict(int)  # Rust tests that run only when asked, by reason
+long_fns = []  # Production Rust functions: (length, path, line from 1, name)
 records = []
 for p in files:
     kind = "generated" if p in GENERATED else "lockfile" if p in LOCKFILES else "handwritten"
@@ -219,6 +290,8 @@ for p in files:
             tests["rust integration" if "/tests/" in "/" + p and "/src/" not in p else "rust unit"] += n
             for reason in re.findall(r'#\[ignore(?: = "([^"]*)")?\]', src):
                 ignored[reason or "no reason"] += 1
+            if not os.path.isfile(p[:-3] + ".stderr"):  # Not a Dylint UI case.
+                long_fns += [(n, p, ln + 1, name) for ln, name, n in fn_lengths(src, code, braces) if ln not in tl]
     elif p in cloc:
         lang, b, c, k = cloc[p]
         rec.update(lang=lang, blank=b, comment=c, code=k)
@@ -239,6 +312,90 @@ for p in files:
     if kind == "lockfile":
         rec["lang"] = "Lockfile"
     records.append(rec)
+
+
+# Duplication: runs of CLONE_LINES or more significant lines that appear more
+# than once, in hand-written source files.
+CLONE_LINES = 6
+CLONE_CHARS = 100
+SOURCE_EXT = (".rs", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".py", ".sh", ".nix", ".go")
+IMPORT = re.compile(r"(pub(\([^)]*\))?\s+)?use\s|import\s|from\s+\S+\s+import\s")
+COMMENT = re.compile(r"//|/\*|\*|#(?!\[)")
+
+
+def significant(p, text):
+    """The normalized lines of p that the clone search compares: code lines
+    with a letter or digit, outside imports, whitespace collapsed."""
+    code = lex_rust(text)[0] if p.endswith(".rs") else None
+    kept, in_use = [], False
+    for i, line in enumerate(text.split("\n")):
+        s = " ".join(line.split())
+        if code:
+            if in_use or (code[i] and IMPORT.match(s)):
+                in_use = ";" not in s
+                continue
+            if not code[i]:
+                continue
+        elif COMMENT.match(s) or IMPORT.match(s):
+            continue
+        if re.search(r"[A-Za-z0-9]", s):
+            kept.append(s)
+    return kept
+
+
+def sources_at(rev):
+    """The text of each hand-written source file in rev's tree. A file is
+    generated if rev's .gitattributes or the checkout's marks it, since an old
+    tree may predate the mark."""
+    blobs = [l.split("\t", 1) for l in git("ls-tree", "-r", "-z", rev).split("\0")[:-1]]
+    blobs = [(meta.split()[2], p) for meta, p in blobs
+             if meta.split()[1] == "blob" and meta.split()[0] != "120000" and p.endswith(SOURCE_EXT)
+             and not p.startswith(SYNCED)]
+    paths = [p for _, p in blobs]
+    generated = marked_generated(paths, f"--source={rev}") | marked_generated(paths)
+    blobs = [(sha, p) for sha, p in blobs if p not in generated]
+    data = subprocess.run(["git", "cat-file", "--batch"], input="".join(f"{sha}\n" for sha, _ in blobs).encode(),
+                          capture_output=True, check=True).stdout
+    texts, i = {}, 0
+    for _, p in blobs:
+        header = data.index(b"\n", i)
+        size = int(data[i:header].split()[2])
+        i = header + 2 + size
+        try:
+            texts[p] = data[header + 1:header + 1 + size].decode("utf-8")
+        except UnicodeDecodeError:
+            pass
+    return texts
+
+
+def duplication(rev):
+    """Per file at rev, its duplicated and its significant lines. A run of
+    CLONE_LINES lines with CLONE_CHARS or more non-space characters is
+    duplicated where another copy of it sits in another file, or in the same
+    file without overlapping it."""
+    lines = {p: significant(p, t) for p, t in sources_at(rev).items()}
+    runs = defaultdict(list)
+    for p, ls in lines.items():
+        chars = [len(l) - l.count(" ") for l in ls]
+        for k in range(len(ls) - CLONE_LINES + 1):
+            if sum(chars[k:k + CLONE_LINES]) >= CLONE_CHARS:
+                runs[tuple(ls[k:k + CLONE_LINES])].append((p, k))
+    dup = defaultdict(set)
+    for found in runs.values():
+        if len(found) < 2:
+            continue
+        by_file = defaultdict(list)
+        for p, k in found:
+            by_file[p].append(k)
+        for p, ks in by_file.items():
+            for k in ks:
+                if len(by_file) > 1 or ks[-1] - k >= CLONE_LINES or k - ks[0] >= CLONE_LINES:
+                    dup[p].update(range(k, k + CLONE_LINES))
+    return {p: (len(dup[p]), len(ls)) for p, ls in lines.items()}
+
+
+dup_now = duplication("HEAD")
+dup_then = duplication(since) if since else {}
 
 
 def total(r):
@@ -267,7 +424,7 @@ for l in git("log", "--reverse", "--first-parent", "--no-renames", "--numstat",
         cur = {"sha": sha, "date": date, "subject": " ".join(subject)}
     elif l.strip():
         added, deleted, path = l.split("\t", 2)
-        if added != "-":
+        if added != "-" and not path.startswith(SYNCED):
             running[hist_cat(path)] += int(added) - int(deleted)
             cur.update(running)
 if cur: history.append(cur)
@@ -322,7 +479,49 @@ if ignored:
 print("Outside tests:", ", ".join(f"{v} {k}" for k, v in facts.items()))
 print("(regex counts: close, not exact)")
 
-# `foo.rs` next to `foo/` is caught by clippy::self_named_module_files. The
+long_fns.sort(reverse=True)
+print(f"\nLongest functions outside tests ({sum(n > 100 for n, *_ in long_fns)} over 100 code lines):")
+for n, p, ln, name in long_fns[:10]:
+    print(f"  {n:>6,}  {p}:{ln} {name}")
+
+
+def dup_sum(per_file):
+    dup = sum(d for d, _ in per_file.values())
+    return dup, sum(n for _, n in per_file.values())
+
+
+def dup_share(per_file):
+    dup, n = dup_sum(per_file)
+    return f"{dup:,} of {n:,} lines ({dup / n if n else 0:.1%})"
+
+
+print(f"\nDuplication, code lines in a run of {CLONE_LINES}+ lines and {CLONE_CHARS}+ characters that appears elsewhere too:")
+print(f"  HEAD {dup_share(dup_now)}")
+if since:
+    label = git("log", "-1", "--format=%h %as", since).strip()
+    print(f"  {label} {dup_share(dup_then)}, so {dup_sum(dup_now)[0] - dup_sum(dup_then)[0]:+,} since")
+    by_area = defaultdict(lambda: [0, 0])
+    for p, (d, _) in dup_now.items():
+        by_area[area(p)][0] += d
+    for p, (d, _) in dup_then.items():
+        by_area[area(p)][1] += d
+    print("  By area (HEAD / then / change):")
+    for a, (now, then) in sorted(by_area.items(), key=lambda kv: kv[1][1] - kv[1][0]):
+        if now or then:
+            print(f"    {a:<24} {now:>7,} {then:>7,} {now - then:>+7,}")
+    grown = sorted(((d - dup_then.get(p, (0, 0))[0], p) for p, (d, _) in dup_now.items()), reverse=True)
+    print("  Files whose duplicated lines grew most:")
+    for change, p in grown[:15]:
+        if change > 0:
+            print(f"    {change:>+6,}  {p}")
+else:
+    print("  Files with the most duplicated lines:")
+    for p, (d, _) in sorted(dup_now.items(), key=lambda kv: -kv[1][0])[:15]:
+        if d:
+            print(f"    {d:>6,}  {p}")
+
+# `foo.rs` next to `foo/` with children outside tests is caught by the
+# standard's parent-mod-rs rule. The
 # other half of the layout rule is that a `mod.rs` needs children, a tests.rs
 # at least. An integration test's shared `tests/<name>/mod.rs` is exempt.
 lonely = [p for p in rs if p.endswith("/mod.rs") and not re.search(r"(^|/)tests/[^/]+/mod\.rs$", p)
@@ -335,5 +534,7 @@ if lonely:
 if out:
     with open(out, "w") as f:
         json.dump({"files": records, "facts": facts, "tests": tests, "ignored": ignored, "history": history,
-                   "generated": sorted(GENERATED), "lockfiles": sorted(LOCKFILES)}, f, indent=1)
+                   "generated": sorted(GENERATED), "lockfiles": sorted(LOCKFILES),
+                   "duplication": {"run_lines": CLONE_LINES, "head": dup_now, "since": since,
+                                   "then": dup_then}}, f, indent=1)
     print(f"\nWrote {out}")

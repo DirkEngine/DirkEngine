@@ -11,6 +11,7 @@ use std::{
 
 use anyhow::Context as _;
 use dirk_universe::Universe;
+use dirk_utils::ErrorChain;
 use egui_dock::{
     DockArea, DockState, NodeIndex, NodePath, Split, TabPath, TabViewer,
     tab_viewer::OnCloseResponse,
@@ -573,13 +574,6 @@ impl EditorServices {
         state.dock_state = dock_state;
         // Callbacks may have added or removed windows while the snapshot was
         // rendered. Reconcile those changes before applying open commands.
-        #[cfg_attr(
-            dylint_lib = "standard_lints",
-            expect(
-                string_literal_logic,
-                reason = "Editor window categories are free text a plugin names for the Windows menu; the built-in ones also decide where a window docks"
-            )
-        )]
         let new_viewport = state.windows.iter().any(|window| {
             window.descriptor.category == VIEWPORT_CATEGORY
                 && !windows.iter().any(|rendered| rendered.id == window.id)
@@ -867,13 +861,6 @@ impl EditorServicesState {
             return;
         }
 
-        #[cfg_attr(
-            dylint_lib = "standard_lints",
-            expect(
-                string_literal_logic,
-                reason = "Editor window categories are free text a plugin names for the Windows menu; the built-in ones also decide where a window docks"
-            )
-        )]
         let split = if category == EDITOR_CATEGORY {
             Split::Below
         } else {
@@ -1039,7 +1026,7 @@ impl EditorRuntime {
                 if first_error.is_none() {
                     first_error = Some(err);
                 } else {
-                    tracing::error!("additional editor shutdown failure: {err:#}");
+                    tracing::error!(error = %ErrorChain(&err), "additional editor shutdown failure");
                 }
             }
         }
