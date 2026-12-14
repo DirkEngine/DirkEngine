@@ -82,3 +82,24 @@ standard:
 [positional-arguments]
 check-changed *ARGS:
     @cargo xtask check-changed "$@"
+
+# Clean only a linked worktree's local Cargo output when T3 Code settles it.
+settle-worktree:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [[ -f .git ]] || exit 0
+    git_dir=$(git rev-parse --absolute-git-dir)
+    common=$(git rev-parse --path-format=absolute --git-common-dir)
+    [[ "$git_dir" != "$common" ]] || exit 0
+    dir=target
+    tag="$dir/CACHEDIR.TAG"
+    [[ ! -L "$dir" && -f "$tag" && ! -L "$tag" ]] || exit 0
+    grep -q '^Signature: 8a477f597d28d172789f06886806bc55' "$tag" || exit 0
+    tracked=$(git ls-files -- "$dir")
+    [[ -z "$tracked" ]] || exit 0
+    if command -v flock >/dev/null; then
+        for lock in "$dir"/*/.cargo-lock "$dir"/*/*/.cargo-lock; do
+            [[ ! -f "$lock" ]] || flock -n 9 9<"$lock" || exit 0
+        done
+    fi
+    CARGO_BUILD_BUILD_DIR="$PWD/$dir" cargo clean --target-dir "$PWD/$dir"

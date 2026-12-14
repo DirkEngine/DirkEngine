@@ -114,6 +114,11 @@ rust-gpu change fast.
 If a rule fights the task at hand, say so plainly and get the owner's
 sign-off before breaking it.
 
+## Review worktrees
+
+In a disposable review worktree, set `CARGO_INCREMENTAL=0` for Cargo and
+`just` commands. Leave incremental builds enabled for ongoing development.
+
 ## Validation
 
 While iterating, check only the crates you changed:

@@ -41,6 +41,12 @@
       "name": "Validate Workspace",
       "command": "just validate",
       "icon": "test"
+    },
+    {
+      "name": "Clean Worktree Build",
+      "command": "just settle-worktree",
+      "icon": "configure",
+      "runOnSettle": true
     }
   ]
 }
