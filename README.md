@@ -33,5 +33,6 @@ engine.run()?;
 ## Development
 
 The T3 Code action in `t3.json` runs `just settle-worktree` when a thread
-settles. It cleans Cargo output in the linked worktree's local `target`
-directory. The next build recreates it. The main checkout is skipped.
+settles. It uses `flock` to remove intermediate Cargo files from idle build
+profiles in the linked worktree's `target` directory. It skips the main
+checkout and leaves all output in place if `flock` is unavailable.
