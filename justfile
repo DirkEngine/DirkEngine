@@ -82,3 +82,32 @@ standard:
 [positional-arguments]
 check-changed *ARGS:
     @cargo xtask check-changed "$@"
+
+# Clean only a linked worktree's local Cargo output when T3 Code settles it.
+settle-worktree:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [[ -f .git ]] || exit 0
+    git_dir=$(git rev-parse --absolute-git-dir)
+    common=$(git rev-parse --path-format=absolute --git-common-dir)
+    [[ "$git_dir" != "$common" ]] || exit 0
+    command -v flock >/dev/null || exit 0
+    dir=target
+    tag="$dir/CACHEDIR.TAG"
+    [[ ! -L "$dir" && -f "$tag" && ! -L "$tag" ]] || exit 0
+    grep -q '^Signature: 8a477f597d28d172789f06886806bc55' "$tag" || exit 0
+    tracked=$(git ls-files -- "$dir")
+    [[ -z "$tracked" ]] || exit 0
+    for lock in "$dir"/*/.cargo-lock "$dir"/*/*/.cargo-lock; do
+        profile=${lock%/*}
+        [[ -f "$lock" && ! -L "$lock" && ! -L "$profile" && ! -L "${profile%/*}" ]] || continue
+        (
+            flock -n 9 || exit 0
+            if [[ -e "$profile/.cargo-build-lock" ]]; then
+                [[ -f "$profile/.cargo-build-lock" && ! -L "$profile/.cargo-build-lock" ]] || exit 0
+                exec 8<"$profile/.cargo-build-lock"
+                flock -n 8 || exit 0
+            fi
+            rm -rf -- "$profile"/{.fingerprint,build,deps,examples,incremental}
+        ) 9<"$lock"
+    done
